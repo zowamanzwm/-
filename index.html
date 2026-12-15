@@ -89,7 +89,7 @@
 
     <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3">
       <div id="scanStatusBanner" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-center text-xs text-slate-600">
-        🎯 請瞄準條碼、使用條碼槍掃描，或直接點擊下方清單品項登記
+        🎯 入庫模式可直接掃描建檔並登記；出貨模式請先核對清單品項
       </div>
 
       <div id="cooldownWrapper" class="hidden w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
@@ -423,7 +423,27 @@
         return;
       }
 
-      const item = dataset.items.find(i => i.barcode.toLowerCase() === code.toLowerCase());
+      let item = dataset.items.find(i => i.barcode.toLowerCase() === code.toLowerCase());
+
+      // 入庫總倉模式下，若掃到尚未建檔的條碼，直接自動建立該品項並登記入庫 +1
+      if (!item && state.mode === "inbound") {
+        item = {
+          barcode: code,
+          name: code,
+          target: 1,
+          scanned: 0
+        };
+        dataset.items.push(item);
+        item.scanned = 1;
+        dataset.history.push({ barcode: item.barcode, time: new Date().toLocaleTimeString(), autoCreated: true });
+        playBeep("complete");
+        setBanner("📥 已自動建檔並登記入庫：" + item.name + " (已入庫 " + item.scanned + " 件)", "success");
+        if (fromCamera) triggerCooldown();
+        saveState();
+        renderAll();
+        return;
+      }
+
       if (!item) {
         playBeep("error");
         setBanner("❌ 清單中找不到條碼：「" + code + "」", "error");
@@ -439,9 +459,15 @@
       }
 
       item.scanned += 1;
+      if (state.mode === "inbound" && item.scanned > item.target) {
+        item.target = item.scanned;
+      }
       dataset.history.push({ barcode: item.barcode, time: new Date().toLocaleTimeString() });
 
-      if (item.scanned === item.target) {
+      if (state.mode === "inbound") {
+        playBeep("success");
+        setBanner("📥 已登記入庫：" + item.name + " (累計 " + item.scanned + " 件)", "success");
+      } else if (item.scanned === item.target) {
         playBeep("complete");
         setBanner("🎉 「" + item.name + "」已全數核對完成！(" + item.scanned + "/" + item.target + ")", "success");
       } else {
@@ -488,10 +514,16 @@
       const dataset = getActiveDataset();
       if (!dataset || dataset.history.length === 0) return;
       const last = dataset.history.pop();
-      const item = dataset.items.find(i => i.barcode === last.barcode);
-      if (item && item.scanned > 0) {
-        item.scanned -= 1;
-        setBanner("↩️ 已復原 1 筆：" + item.name + " (目前 " + item.scanned + "/" + item.target + ")", "warn");
+      const itemIdx = dataset.items.findIndex(i => i.barcode === last.barcode);
+      if (itemIdx !== -1) {
+        const item = dataset.items[itemIdx];
+        if (last.autoCreated && item.scanned <= 1) {
+          dataset.items.splice(itemIdx, 1);
+          setBanner("↩️ 已復原自動建檔入庫：" + item.name, "warn");
+        } else if (item.scanned > 0) {
+          item.scanned -= 1;
+          setBanner("↩️ 已復原 1 筆：" + item.name + " (目前 " + item.scanned + "/" + item.target + ")", "warn");
+        }
       }
       saveState();
       renderAll();
@@ -509,6 +541,9 @@
           return;
         }
         item.scanned += 1;
+        if (state.mode === "inbound" && item.scanned > item.target) {
+          item.target = item.scanned;
+        }
         dataset.history.push({ barcode: item.barcode, time: new Date().toLocaleTimeString() });
         playBeep(item.scanned === item.target ? "complete" : "success");
       } else if (delta < 0 && item.scanned > 0) {
@@ -637,7 +672,7 @@
       });
 
       if (filtered.length === 0) {
-        listEl.innerHTML = '<div class="text-center py-6 text-xs text-slate-400">此分類目前沒有品項</div>';
+        listEl.innerHTML = '<div class="text-center py-6 text-xs text-slate-400">' + (isOutbound ? "此分類目前沒有品項" : "目前尚無入庫紀錄，開啟鏡頭掃描條碼即可自動登記") + '</div>';
         return;
       }
 
@@ -645,7 +680,7 @@
         const isDone = item.scanned >= item.target;
         return (
           '<div class="border rounded-xl p-3 flex items-center justify-between gap-2 ' + (isDone ? "bg-emerald-50/70 border-emerald-300" : "bg-white border-slate-200") + '">' +
-            '<div class="min-w-0 flex-1" onclick="adjustItemCount(\'' + item.barcode + '\', 1)">' +
+            '<div class="min-w-0 flex-1" onclick="adjustItemCount('' + item.barcode + '', 1)">' +
               '<div class="flex items-center gap-1.5">' +
                 '<span class="text-sm">' + (isDone ? "✅" : "⬜") + '</span>' +
                 '<p class="font-bold text-sm text-slate-800 truncate">' + item.name + '</p>' +
@@ -653,12 +688,12 @@
               '<p class="text-xs font-mono text-slate-500 mt-0.5">條碼: ' + item.barcode + '</p>' +
             '</div>' +
             '<div class="flex items-center gap-1.5 shrink-0">' +
-              '<button onclick="adjustItemCount(\'' + item.barcode + '\', -1)" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">-</button>' +
+              '<button onclick="adjustItemCount('' + item.barcode + '', -1)" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">-</button>' +
               '<span class="text-sm font-extrabold min-w-[3.2rem] text-center ' + (isDone ? "text-emerald-700" : "text-slate-800") + '">' +
                 item.scanned + ' / ' + item.target +
               '</span>' +
-              '<button onclick="adjustItemCount(\'' + item.barcode + '\', 1)" class="w-7 h-7 rounded-lg bg-emerald-600 hover:bg-emerald-700 font-bold text-white">+</button>' +
-              '<button onclick="deleteItem(\'' + item.barcode + '\')" class="ml-1 text-slate-400 hover:text-rose-600 text-xs px-1" title="刪除品項">✕</button>' +
+              '<button onclick="adjustItemCount('' + item.barcode + '', 1)" class="w-7 h-7 rounded-lg bg-emerald-600 hover:bg-emerald-700 font-bold text-white">+</button>' +
+              '<button onclick="deleteItem('' + item.barcode + '')" class="ml-1 text-slate-400 hover:text-rose-600 text-xs px-1" title="刪除品項">✕</button>' +
             '</div>' +
           '</div>'
         );
@@ -684,7 +719,11 @@
     }
 
     function downloadSampleCSV() {
-      const sample = "\uFEFF單號名稱,條碼,品名機型,數量\n單號A-01,4710001234567,嵌入式洗碗機,2\n單號A-01,4710009876543,倒T型排油煙機,1\n單號B-02,4710005556667,不鏽鋼水槽,3\n";
+      const sample = "﻿單號名稱,條碼,品名機型,數量
+單號A-01,4710001234567,嵌入式洗碗機,2
+單號A-01,4710009876543,倒T型排油煙機,1
+單號B-02,4710005556667,不鏽鋼水槽,3
+";
       const blob = new Blob([sample], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -701,11 +740,12 @@
         return;
       }
 
-      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const lines = raw.split(/?
+/).map(l => l.trim()).filter(Boolean);
       let importedCount = 0;
 
       lines.forEach((line, idx) => {
-        const cols = line.split(/,|\t/).map(c => c.trim().replace(/^"|"$/g, ""));
+        const cols = line.split(/,|	/).map(c => c.trim().replace(/^"|"$/g, ""));
         if (cols.length < 2) return;
         if (idx === 0 && (cols[0].includes("條碼") || cols[0].includes("單號"))) return;
 
@@ -773,14 +813,20 @@
       if (allOrders && state.mode === "outbound") {
         const orderList = Object.values(state.orders);
         if (orderList.length === 0) return alert("目前沒有出貨單資料。");
-        text = "📦【倉庫出貨核對總表】(" + now + ")\n系統版本：" + APP_VERSION + "\n====================\n";
+        text = "📦【倉庫出貨核對總表】(" + now + ")
+系統版本：" + APP_VERSION + "
+====================
+";
         orderList.forEach(o => {
           const t = o.items.reduce((s, i) => s + i.target, 0);
           const d = o.items.reduce((s, i) => s + i.scanned, 0);
-          text += "\n📋 單號：" + o.name + " (" + d + "/" + t + ")\n";
+          text += "
+📋 單號：" + o.name + " (" + d + "/" + t + ")
+";
           o.items.forEach(i => {
             const mark = i.scanned >= i.target ? "✅" : "⏳";
-            text += "  " + mark + " " + i.name + " [" + i.barcode + "]：" + i.scanned + "/" + i.target + "\n";
+            text += "  " + mark + " " + i.name + " [" + i.barcode + "]：" + i.scanned + "/" + i.target + "
+";
           });
         });
       } else {
@@ -789,10 +835,14 @@
         const title = state.mode === "outbound" ? "出貨單：" + dataset.name : "入庫總倉登記";
         const t = dataset.items.reduce((s, i) => s + i.target, 0);
         const d = dataset.items.reduce((s, i) => s + i.scanned, 0);
-        text = "📦【" + title + "】(" + now + ")\n進度：" + d + "/" + t + " 件\n--------------------\n";
+        text = "📦【" + title + "】(" + now + ")
+進度：" + d + "/" + t + " 件
+--------------------
+";
         dataset.items.forEach(i => {
           const mark = i.scanned >= i.target ? "✅" : "⏳";
-          text += mark + " " + i.name + " (" + i.barcode + ")：" + i.scanned + "/" + i.target + "\n";
+          text += mark + " " + i.name + " (" + i.barcode + ")：" + i.scanned + "/" + i.target + "
+";
         });
       }
 
@@ -823,7 +873,8 @@
         });
       }
 
-      const csvContent = "\uFEFF" + rows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(",")).join("\n");
+      const csvContent = "﻿" + rows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(",")).join("
+");
       const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
