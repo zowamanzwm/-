@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>倉庫進出貨系統 v1.2.6</title>
+  <title>倉庫進出貨系統 v1.2.8</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
   <style>
@@ -26,7 +26,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1.5 flex-wrap">
             <h1 class="text-base font-bold tracking-wide">倉庫進出貨系統</h1>
-            <span class="text-[11px] font-mono bg-emerald-600/30 text-emerald-300 border border-emerald-500/40 px-2 py-0.5 rounded-full">v1.2.6</span>
+            <span class="text-[11px] font-mono bg-emerald-600/30 text-emerald-300 border border-emerald-500/40 px-2 py-0.5 rounded-full">v1.2.8</span>
           </div>
           <p class="text-[11px] text-slate-400">多單核對 · 庫存控管 · 本機備份</p>
         </div>
@@ -106,11 +106,11 @@
         <div class="relative w-full h-72 overflow-hidden rounded-xl border border-slate-300 bg-slate-950">
           <div id="reader" class="w-full h-full overflow-hidden"></div>
           <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
-            <div class="relative w-64 h-36">
-              <span class="absolute top-0 left-0 w-6 h-6 border-t-4 border-l-4 border-white rounded-tl-sm"></span>
-              <span class="absolute top-0 right-0 w-6 h-6 border-t-4 border-r-4 border-white rounded-tr-sm"></span>
-              <span class="absolute bottom-0 left-0 w-6 h-6 border-b-4 border-l-4 border-white rounded-bl-sm"></span>
-              <span class="absolute bottom-0 right-0 w-6 h-6 border-b-4 border-r-4 border-white rounded-br-sm"></span>
+            <div class="relative w-72 h-40">
+              <span class="absolute top-0 left-0 w-6 h-6 border-t-4 border-l-4 border-white/90 rounded-tl-sm"></span>
+              <span class="absolute top-0 right-0 w-6 h-6 border-t-4 border-r-4 border-white/90 rounded-tr-sm"></span>
+              <span class="absolute bottom-0 left-0 w-6 h-6 border-b-4 border-l-4 border-white/90 rounded-bl-sm"></span>
+              <span class="absolute bottom-0 right-0 w-6 h-6 border-b-4 border-r-4 border-white/90 rounded-br-sm"></span>
             </div>
           </div>
           <div class="pointer-events-none absolute inset-x-2 top-2 flex justify-center">
@@ -255,7 +255,7 @@
   </div>
 
   <script>
-    const APP_VERSION = "v1.2.6";
+    const APP_VERSION = "v1.2.8";
     const STORAGE_KEY = "warehouse_scanner_data_v1";
 
     let state = {
@@ -860,9 +860,7 @@
     async function startNativeBarcodeLoop(videoEl) {
       if (typeof window.BarcodeDetector === "function") {
         try {
-          nativeDetector = new window.BarcodeDetector({
-            formats: ["ean_13", "ean_8", "code_128", "code_39", "upc_a", "upc_e", "qr_code"]
-          });
+          nativeDetector = new window.BarcodeDetector();
         } catch (e) {
           nativeDetector = null;
         }
@@ -880,11 +878,14 @@
         if (!usingNativeScanner || !videoEl || videoEl.readyState < 2) return;
         try {
           const codes = await nativeDetector.detect(videoEl);
-          if (codes && codes.length > 0 && codes[0].rawValue) {
-            processBarcode(String(codes[0].rawValue).trim(), true);
+          if (codes && codes.length > 0) {
+            const hit = codes.find(c => c && c.rawValue && String(c.rawValue).trim());
+            if (hit) {
+              processBarcode(String(hit.rawValue).trim(), true);
+            }
           }
         } catch (e) {}
-      }, 200);
+      }, 150);
     }
 
     async function startDirectMediaStreamFallback() {
@@ -953,19 +954,7 @@
       try {
         if (typeof Html5Qrcode === "function") {
           html5QrCode = new Html5Qrcode("reader", { verbose: false });
-          const scanConfig = {
-            fps: 15,
-            qrbox: { width: 256, height: 144 },
-            formatsToSupport: typeof Html5QrcodeSupportedFormats !== "undefined" ? [
-              Html5QrcodeSupportedFormats.EAN_13,
-              Html5QrcodeSupportedFormats.EAN_8,
-              Html5QrcodeSupportedFormats.CODE_128,
-              Html5QrcodeSupportedFormats.CODE_39,
-              Html5QrcodeSupportedFormats.UPC_A,
-              Html5QrcodeSupportedFormats.UPC_E,
-              Html5QrcodeSupportedFormats.QR_CODE
-            ] : undefined
-          };
+          const scanConfig = { fps: 10 };
           const onSuccess = (decodedText) => {
             processBarcode(String(decodedText || "").trim(), true);
           };
