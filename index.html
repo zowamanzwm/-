@@ -747,7 +747,8 @@
         return;
       }
 
-      const lines = raw.split(/?
+      const lines = raw.split(/
+?
 /).map(l => l.trim()).filter(Boolean);
       let importedCount = 0;
 
