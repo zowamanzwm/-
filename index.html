@@ -1,0 +1,1180 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>倉庫進出貨條碼核對</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans TC", sans-serif;
+      background-color: #f1f5f9;
+      -webkit-tap-highlight-color: transparent;
+    }
+    #reader video {
+      border-radius: 0.75rem;
+      object-fit: cover;
+    }
+  </style>
+</head>
+<body class="text-slate-800 pb-16">
+
+  <!-- 頂部深色導覽列 -->
+  <header class="bg-[#0b1528] text-white px-3.5 pt-3 pb-3.5 shadow-md">
+    <div class="max-w-xl mx-auto">
+      <div class="flex items-center justify-between gap-2 pb-2.5">
+        <div class="flex items-center gap-2 min-w-0">
+          <div class="w-7 h-7 rounded-lg bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300 shrink-0 text-sm font-bold">
+            ▦
+          </div>
+          <h1 class="text-base font-bold tracking-wide truncate">倉庫進出貨條碼核對</h1>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <span id="modeBadge" class="inline-flex items-center gap-1 text-xs font-bold bg-sky-950/90 text-sky-200 border border-sky-700/60 px-2.5 py-1 rounded-lg">
+            🚚 <span id="modeBadgeText">出貨</span>
+          </span>
+          <button id="soundToggleBtn" onclick="toggleSound()" class="inline-flex items-center gap-1 text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-600/80 px-2.5 py-1 rounded-lg">
+            <span id="soundIcon">🔊</span> <span id="soundText">音效開</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 雙模式切換按鈕：入庫登記 / 出貨核對 -->
+      <div class="grid grid-cols-2 gap-2">
+        <button id="tabInbound" onclick="switchMode('inbound')" class="py-2 text-xs font-bold rounded-xl transition flex items-center justify-center gap-1.5 bg-slate-800/90 text-slate-300 hover:text-white border border-slate-700/70">
+          📥 入庫登記
+        </button>
+        <button id="tabOutbound" onclick="switchMode('outbound')" class="py-2 text-xs font-bold rounded-xl transition flex items-center justify-center gap-1.5 bg-emerald-600 text-white shadow">
+          🚚 出貨核對
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-xl mx-auto px-3 mt-3 space-y-3">
+
+    <!-- 掃描與輸入控制卡片 -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200/90 p-3 space-y-2.5">
+      <!-- 瞄準狀態提示列 -->
+      <div id="scanStatusBanner" class="bg-slate-50/90 border border-slate-200 rounded-xl px-3 py-2 text-center text-xs font-semibold text-slate-600">
+        🎯 尚未瞄準條碼（登記後自動關閉選項防重複）
+      </div>
+
+      <!-- 待確認登記列 + 撤銷 -->
+      <div class="grid grid-cols-[1.25fr_0.75fr] gap-2">
+        <button id="confirmPendingBtn" onclick="confirmPendingScan()" disabled class="bg-slate-200/90 text-slate-500 font-bold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 transition disabled:opacity-80">
+          <span>◎</span>
+          <span class="text-emerald-600 font-extrabold">✓</span>
+          <span id="pendingBtnLabel" class="truncate">...</span>
+        </button>
+        <button id="undoBtn" onclick="undoLastAction()" disabled class="bg-slate-100 hover:bg-slate-200 disabled:opacity-50 text-slate-600 font-bold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1 border border-slate-200/80 transition">
+          ↩️ 撤銷
+        </button>
+      </div>
+
+      <!-- 主掃描按鈕（橘黃色開啟 / 玫紅色關閉） -->
+      <button id="cameraToggleBtn" onclick="toggleCameraScanner()" class="w-full bg-amber-500 hover:bg-amber-600 text-white font-extrabold py-2.5 px-4 rounded-xl shadow-sm text-xs flex items-center justify-center gap-1.5 transition">
+        <span>📷</span>
+        <span id="cameraBtnText">開啟手機鏡頭掃描</span>
+      </button>
+
+      <!-- 條碼槍 / 手動輸入列 + 帶入 -->
+      <div class="flex gap-2">
+        <input
+          id="barcodeInput"
+          type="text"
+          placeholder="條碼槍 / 輸入條碼..."
+          class="flex-1 border border-slate-300 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500"
+          onkeydown="if(event.key==='Enter'){ event.preventDefault(); handleManualScan(); }"
+        />
+        <button onclick="handleManualScan()" class="bg-[#0b1528] hover:bg-slate-800 text-white text-xs font-bold px-4 py-2 rounded-xl shrink-0">
+          帶入
+        </button>
+      </div>
+
+      <!-- 掃描到條碼時的機型/防呆狀態卡片（對應截圖紅框/綠框狀態區） -->
+      <div id="scannedModelCard" class="hidden border-2 border-rose-500 bg-rose-50/40 rounded-2xl p-3 space-y-2">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span id="scannedCodeBadge" class="bg-rose-600 text-white text-[11px] font-mono font-bold px-2 py-0.5 rounded-md"></span>
+              <span id="scannedStockHint" class="text-xs font-bold text-slate-600"></span>
+            </div>
+            <p id="scannedModelName" class="text-sm font-extrabold text-slate-900 mt-1 break-all"></p>
+          </div>
+          <button id="renameScannedBtn" onclick="openRenameModal(currentInspectedBarcode)" class="bg-[#0b1528] hover:bg-slate-800 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg shrink-0">
+            ✎ 命名
+          </button>
+        </div>
+        <div id="scannedRuleBar" class="bg-rose-600 text-white text-xs font-bold py-2 px-3 rounded-xl text-center">
+          ✕ 非本單應出貨型號（按鈕已鎖定防呆）
+        </div>
+      </div>
+
+      <!-- 鏡頭畫面區塊（四角框 + 切換鏡頭） -->
+      <div id="cameraContainer" class="hidden pt-1 space-y-1.5">
+        <div class="relative w-full h-64 overflow-hidden rounded-xl border border-slate-300 bg-slate-950">
+          <div id="reader" class="w-full h-full overflow-hidden"></div>
+          <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
+            <div id="aimCornerBox" class="relative w-64 h-40">
+              <span class="aim-corner absolute top-0 left-0 w-7 h-7 border-t-4 border-l-4 border-white rounded-tl-sm transition-colors"></span>
+              <span class="aim-corner absolute top-0 right-0 w-7 h-7 border-t-4 border-r-4 border-white rounded-tr-sm transition-colors"></span>
+              <span class="aim-corner absolute bottom-0 left-0 w-7 h-7 border-b-4 border-l-4 border-white rounded-bl-sm transition-colors"></span>
+              <span class="aim-corner absolute bottom-0 right-0 w-7 h-7 border-b-4 border-r-4 border-white rounded-br-sm transition-colors"></span>
+            </div>
+          </div>
+        </div>
+        <div class="flex items-center justify-between gap-2 text-xs text-slate-500 px-0.5">
+          <span>對準條碼後按下方「確認登記」</span>
+          <button onclick="switchCameraFacing()" class="inline-flex items-center gap-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-2.5 py-1 rounded-lg border border-slate-200">
+            ↻ 切換鏡頭
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 目前倉庫庫存清單卡片 -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200/90 p-3.5 space-y-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <h2 id="stockSectionTitle" class="font-extrabold text-sm text-slate-900 flex items-center gap-1.5">
+          <span>▤</span>
+          <span>目前倉庫庫存清單 (0 台)</span>
+        </h2>
+        <button onclick="openManualInboundModal()" class="bg-[#0b1528] hover:bg-slate-800 text-white text-xs font-bold px-3 py-1.5 rounded-xl shrink-0">
+          + 手動建檔
+        </button>
+      </div>
+      <div id="stockList" class="space-y-2"></div>
+    </section>
+
+    <!-- 本日出貨核對清單卡片 -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200/90 p-3.5 space-y-2.5">
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <h2 id="outboundSectionTitle" class="font-extrabold text-sm text-slate-900 flex items-center gap-1.5">
+          <span>☑</span>
+          <span>本日出貨核對清單 (0 / 0 台)</span>
+        </h2>
+        <div class="flex items-center gap-1.5">
+          <button onclick="openAddOutboundModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg">
+            + 新增應出貨型號
+          </button>
+          <button onclick="clearOutboundOrder()" class="bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-bold px-2.5 py-1.5 rounded-lg">
+            清空本單
+          </button>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between text-xs text-slate-600 bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-2">
+        <span id="orderDateLabel" class="font-bold flex items-center gap-1.5">🚚 出貨單</span>
+        <span id="orderRatioLabel" class="font-bold text-slate-500">0 / 0</span>
+      </div>
+
+      <div id="outboundList" class="space-y-2"></div>
+    </section>
+
+    <!-- LINE 回報與報表匯出 -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200/90 p-3.5 space-y-2">
+      <h3 class="text-xs font-extrabold text-slate-700 flex items-center gap-1.5">
+        <span>☍</span>
+        <span>LINE 回報與報表匯出</span>
+      </h3>
+      <button onclick="copyLineReport()" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-2.5 px-4 rounded-xl text-xs flex items-center justify-center gap-1.5">
+        <span>❐</span>
+        <span>一鍵複製 LINE 進出貨回報</span>
+      </button>
+      <button onclick="exportCSV()" class="w-full bg-[#0b1528] hover:bg-slate-800 text-white font-bold py-2.5 px-4 rounded-xl text-xs flex items-center justify-center gap-1.5">
+        <span>▦</span>
+        <span>匯出 Excel CSV 紀錄表</span>
+      </button>
+    </section>
+
+    <!-- 最近進出貨登記紀錄 -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200/90 p-3.5 space-y-2">
+      <div class="flex items-center justify-between">
+        <h3 class="text-xs font-extrabold text-slate-700 flex items-center gap-1.5">
+          <span>↺</span>
+          <span>最近進出貨登記紀錄</span>
+        </h3>
+        <button onclick="clearHistoryLogs()" class="text-xs font-bold text-slate-500 hover:text-rose-600">
+          清空紀錄
+        </button>
+      </div>
+      <div id="historyList" class="space-y-1.5 text-xs text-slate-600"></div>
+    </section>
+
+  </main>
+
+  <!-- Modal 1：新增本日應出貨型號 -->
+  <div id="addOutboundModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-3.5 shadow-2xl">
+      <h3 class="font-extrabold text-base text-slate-900 flex items-center gap-1.5">
+        <span>🚚</span>
+        <span>新增本日應出貨型號</span>
+      </h3>
+
+      <div class="space-y-1">
+        <label class="block text-xs font-bold text-slate-700">從現有庫存機型選擇</label>
+        <select id="stockSelectForOutbound" onchange="onSelectStockForOutbound(this.value)" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          <option value="">-- 請選擇或下方直接輸入條碼 --</option>
+        </select>
+      </div>
+
+      <div class="space-y-1">
+        <label class="block text-xs font-bold text-slate-700">商品條碼 *</label>
+        <input id="outboundBarcodeInput" type="text" placeholder="輸入或掃描條碼" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+      </div>
+
+      <div class="space-y-1">
+        <label class="block text-xs font-bold text-slate-700">機器型號名稱</label>
+        <input id="outboundNameInput" type="text" placeholder="若為新條碼可填寫型號名稱" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+      </div>
+
+      <div class="space-y-1">
+        <label class="block text-xs font-bold text-slate-700">本日應出數量 (台) *</label>
+        <input id="outboundQtyInput" type="number" min="1" value="1" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeAddOutboundModal()" class="px-4 py-2 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl">
+          取消
+        </button>
+        <button onclick="confirmAddOutboundItem()" class="px-4 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl">
+          加入出貨單
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 2：設定機器型號名稱 -->
+  <div id="renameModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-3.5 shadow-2xl">
+      <h3 class="font-extrabold text-base text-slate-900 flex items-center gap-1.5">
+        <span>✎</span>
+        <span>設定機器型號名稱</span>
+      </h3>
+
+      <div id="renameBarcodeDisplay" class="bg-slate-100 text-slate-700 text-xs font-bold px-3 py-2 rounded-xl">
+        條碼：
+      </div>
+
+      <div class="space-y-1">
+        <label class="block text-xs font-bold text-slate-700">機器品牌與型號 *</label>
+        <input id="renameInput" type="text" class="w-full border-2 border-[#0b1528] rounded-xl px-3 py-2.5 text-sm font-bold text-slate-900 focus:outline-none" />
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeRenameModal()" class="px-4 py-2 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl">
+          取消
+        </button>
+        <button onclick="saveRenameModel()" class="px-4 py-2 text-xs font-bold text-white bg-[#0b1528] hover:bg-slate-800 rounded-xl">
+          儲存型號
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 3：手動建檔入庫 -->
+  <div id="manualInboundModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-3.5 shadow-2xl">
+      <h3 class="font-extrabold text-base text-slate-900">📥 手動建檔入庫</h3>
+      <div class="space-y-1">
+        <label class="block text-xs font-bold text-slate-700">商品條碼 *</label>
+        <input id="manualInboundCode" type="text" placeholder="輸入或掃描條碼" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono" />
+      </div>
+      <div class="space-y-1">
+        <label class="block text-xs font-bold text-slate-700">機器品牌與型號</label>
+        <input id="manualInboundName" type="text" placeholder="可留白，預設為未命名機型" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs" />
+      </div>
+      <div class="space-y-1">
+        <label class="block text-xs font-bold text-slate-700">入庫數量 (台) *</label>
+        <input id="manualInboundQty" type="number" min="1" value="1" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold" />
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeManualInboundModal()" class="px-4 py-2 text-xs font-bold text-slate-700 bg-slate-100 rounded-xl">取消</button>
+        <button onclick="confirmManualInbound()" class="px-4 py-2 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl">確認入庫</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "warehouse_scanner_ui_v1";
+
+    let state = {
+      mode: "outbound", // "inbound" | "outbound"
+      stock: [],          // { barcode, name, qty }
+      outbound: [],       // { barcode, name, target, scanned }
+      logs: [],           // { time, type, barcode, name, delta }
+      soundEnabled: true
+    };
+
+    let pendingScanCode = "";
+    let currentInspectedBarcode = "";
+    let renamingBarcode = "";
+    let lastCameraReadCode = "";
+    let lastCameraReadAt = 0;
+
+    let html5QrCode = null;
+    let isCameraRunning = false;
+    let nativeStream = null;
+    let nativeScanTimer = null;
+    let nativeDetector = null;
+    let usingNativeScanner = false;
+    let preferFrontCamera = false;
+
+    function formatDisplayName(item) {
+      if (item && item.name && item.name.trim()) {
+        return item.name.trim();
+      }
+      return "未命名機型 (" + (item ? item.barcode : "") + ")";
+    }
+
+    function getStockItem(barcode) {
+      return state.stock.find(i => i.barcode.toLowerCase() === String(barcode).toLowerCase()) || null;
+    }
+
+    function getOutboundItem(barcode) {
+      return state.outbound.find(i => i.barcode.toLowerCase() === String(barcode).toLowerCase()) || null;
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state.mode = parsed.mode || "outbound";
+          state.stock = Array.isArray(parsed.stock) ? parsed.stock : [];
+          state.outbound = Array.isArray(parsed.outbound) ? parsed.outbound : [];
+          state.logs = Array.isArray(parsed.logs) ? parsed.logs : [];
+          state.soundEnabled = parsed.soundEnabled !== undefined ? parsed.soundEnabled : true;
+        }
+      } catch (e) {
+        console.error("讀取資料失敗", e);
+      }
+      renderAll();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        alert("本機儲存空間已滿");
+      }
+    }
+
+    function playBeep(type) {
+      if (!state.soundEnabled) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        if (type === "success") {
+          osc.frequency.value = 880;
+          gain.gain.value = 0.14;
+          osc.start();
+          osc.stop(ctx.currentTime + 0.12);
+        } else if (type === "complete") {
+          osc.frequency.value = 1174;
+          gain.gain.value = 0.16;
+          osc.start();
+          osc.stop(ctx.currentTime + 0.22);
+        } else {
+          osc.type = "sawtooth";
+          osc.frequency.value = 220;
+          gain.gain.value = 0.18;
+          osc.start();
+          osc.stop(ctx.currentTime + 0.28);
+        }
+      } catch (e) {}
+    }
+
+    function toggleSound() {
+      state.soundEnabled = !state.soundEnabled;
+      saveState();
+      renderHeader();
+    }
+
+    function switchMode(mode) {
+      state.mode = mode;
+      pendingScanCode = "";
+      currentInspectedBarcode = "";
+      saveState();
+      renderAll();
+    }
+
+    function evaluateCodeForActiveMode(code) {
+      const st = getStockItem(code);
+      const ob = getOutboundItem(code);
+      const displayName = (ob && ob.name && ob.name.trim())
+        ? ob.name.trim()
+        : (st && st.name && st.name.trim())
+          ? st.name.trim()
+          : "未命名機型 (" + code + ")";
+      const stockQty = st ? st.qty : 0;
+
+      if (state.mode === "outbound") {
+        if (!ob) {
+          return {
+            allowed: false,
+            stockQty,
+            displayName,
+            ruleText: "✕ 非本單應出貨型號（按鈕已鎖定防呆）",
+            bannerText: "❌ 非本單應出貨型號：" + code + "（已鎖定防呆）",
+            bannerType: "error"
+          };
+        }
+        if (ob.scanned >= ob.target) {
+          return {
+            allowed: false,
+            stockQty,
+            displayName,
+            ruleText: "⚠ 已達本日應出數量上限 (" + ob.scanned + "/" + ob.target + " 台)",
+            bannerText: "⚠ 已達應出上限：" + displayName + " (" + ob.scanned + "/" + ob.target + ")",
+            bannerType: "warn"
+          };
+        }
+        if (stockQty <= 0) {
+          return {
+            allowed: false,
+            stockQty,
+            displayName,
+            ruleText: "✕ 倉庫現有庫存為 0 台，無法出貨",
+            bannerText: "✕ 庫存不足（0 台）：" + displayName,
+            bannerType: "error"
+          };
+        }
+        return {
+          allowed: true,
+          stockQty,
+          displayName,
+          ruleText: "✓ 符合本日應出貨型號 (" + (ob.scanned + 1) + "/" + ob.target + " 台)",
+          bannerText: "✓ 已瞄準可出貨型號：" + displayName,
+          bannerType: "success"
+        };
+      }
+
+      return {
+        allowed: true,
+        stockQty,
+        displayName,
+        ruleText: st ? ("✓ 既有庫存型號（目前 " + stockQty + " 台），確認後 +1") : "✓ 新條碼建檔入庫，確認後新增 1 台",
+        bannerText: "✓ 已瞄準入庫條碼：" + code,
+        bannerType: "success"
+      };
+    }
+
+    function setBanner(text, type = "neutral") {
+      const el = document.getElementById("scanStatusBanner");
+      el.textContent = text;
+      el.className = "rounded-xl px-3 py-2 text-center text-xs font-bold border ";
+      if (type === "success") {
+        el.className += "bg-emerald-50 border-emerald-300 text-emerald-800";
+      } else if (type === "warn") {
+        el.className += "bg-amber-50 border-amber-300 text-amber-800";
+      } else if (type === "error") {
+        el.className += "bg-rose-50 border-rose-300 text-rose-800";
+      } else {
+        el.className += "bg-slate-50/90 border-slate-200 text-slate-600";
+      }
+    }
+
+    function updateAimBoxColor(isAlert) {
+      const corners = document.querySelectorAll("#aimCornerBox .aim-corner");
+      corners.forEach(c => {
+        c.classList.remove("border-white", "border-emerald-400", "border-rose-500");
+        c.classList.add(isAlert ? "border-rose-500" : "border-white");
+      });
+    }
+
+    function renderScanAndInspectSection() {
+      const confirmBtn = document.getElementById("confirmPendingBtn");
+      const pendingLabel = document.getElementById("pendingBtnLabel");
+      const card = document.getElementById("scannedModelCard");
+
+      if (!pendingScanCode) {
+        confirmBtn.disabled = true;
+        confirmBtn.className = "bg-slate-200/90 text-slate-500 font-bold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 transition cursor-not-allowed";
+        pendingLabel.textContent = "...";
+      } else {
+        const evalRes = evaluateCodeForActiveMode(pendingScanCode);
+        pendingLabel.textContent = pendingScanCode;
+        if (evalRes.allowed) {
+          confirmBtn.disabled = false;
+          confirmBtn.className = "bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 transition shadow-sm";
+        } else {
+          confirmBtn.disabled = true;
+          confirmBtn.className = "bg-rose-100 text-rose-500 border border-rose-200 font-bold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 transition cursor-not-allowed";
+        }
+      }
+
+      if (!currentInspectedBarcode) {
+        card.classList.add("hidden");
+        updateAimBoxColor(false);
+        return;
+      }
+
+      const info = evaluateCodeForActiveMode(currentInspectedBarcode);
+      card.classList.remove("hidden");
+      document.getElementById("scannedCodeBadge").textContent = currentInspectedBarcode;
+      document.getElementById("scannedStockHint").textContent = "目前庫存：" + info.stockQty + " 台";
+      document.getElementById("scannedModelName").textContent = info.displayName;
+      const ruleBar = document.getElementById("scannedRuleBar");
+      ruleBar.textContent = info.ruleText;
+
+      if (info.allowed) {
+        card.className = "border-2 border-emerald-500 bg-emerald-50/40 rounded-2xl p-3 space-y-2";
+        document.getElementById("scannedCodeBadge").className = "bg-emerald-600 text-white text-[11px] font-mono font-bold px-2 py-0.5 rounded-md";
+        ruleBar.className = "bg-emerald-600 text-white text-xs font-bold py-2 px-3 rounded-xl text-center";
+        updateAimBoxColor(false);
+      } else {
+        card.className = "border-2 border-rose-500 bg-rose-50/40 rounded-2xl p-3 space-y-2";
+        document.getElementById("scannedCodeBadge").className = "bg-rose-600 text-white text-[11px] font-mono font-bold px-2 py-0.5 rounded-md";
+        ruleBar.className = "bg-rose-600 text-white text-xs font-bold py-2 px-3 rounded-xl text-center";
+        updateAimBoxColor(true);
+      }
+    }
+
+    function applyScanRegistration(code) {
+      const cleanCode = String(code || "").trim();
+      if (!cleanCode) return false;
+
+      const nowStr = new Date().toLocaleTimeString("zh-TW", { hour12: false });
+
+      if (state.mode === "inbound") {
+        let st = getStockItem(cleanCode);
+        if (!st) {
+          st = { barcode: cleanCode, name: "", qty: 1 };
+          state.stock.push(st);
+        } else {
+          st.qty += 1;
+        }
+        state.logs.unshift({
+          time: nowStr,
+          type: "inbound",
+          barcode: cleanCode,
+          name: formatDisplayName(st),
+          delta: 1
+        });
+        playBeep("success");
+        setBanner("✓ 已入庫登記：" + formatDisplayName(st) + "（庫存 " + st.qty + " 台）", "success");
+        return true;
+      }
+
+      const ob = getOutboundItem(cleanCode);
+      const st = getStockItem(cleanCode);
+      if (!ob) {
+        playBeep("error");
+        setBanner("❌ 非本單應出貨型號：" + cleanCode + "（已鎖定防呆）", "error");
+        return false;
+      }
+      if (ob.scanned >= ob.target) {
+        playBeep("error");
+        setBanner("⚠ 已達本日應出數量 (" + ob.scanned + "/" + ob.target + " 台)", "warn");
+        return false;
+      }
+      if (!st || st.qty <= 0) {
+        playBeep("error");
+        setBanner("✕ 倉庫庫存不足，無法出貨", "error");
+        return false;
+      }
+
+      ob.scanned += 1;
+      st.qty -= 1;
+      state.logs.unshift({
+        time: nowStr,
+        type: "outbound",
+        barcode: cleanCode,
+        name: formatDisplayName(ob),
+        delta: 1
+      });
+
+      if (ob.scanned === ob.target) {
+        playBeep("complete");
+      } else {
+        playBeep("success");
+      }
+      setBanner("✓ 已登記出貨：" + formatDisplayName(ob) + " (" + ob.scanned + "/" + ob.target + " 台)", "success");
+      return true;
+    }
+
+    function confirmPendingScan() {
+      if (!pendingScanCode) return;
+      const code = pendingScanCode;
+      const ok = applyScanRegistration(code);
+      if (ok) {
+        pendingScanCode = "";
+        currentInspectedBarcode = "";
+        lastCameraReadCode = "";
+        saveState();
+        renderAll();
+      }
+    }
+
+    function handleManualScan() {
+      const input = document.getElementById("barcodeInput");
+      const code = input.value.trim();
+      if (!code) return;
+      input.value = "";
+      currentInspectedBarcode = code;
+      const evalRes = evaluateCodeForActiveMode(code);
+      if (evalRes.allowed) {
+        applyScanRegistration(code);
+        currentInspectedBarcode = "";
+        pendingScanCode = "";
+        saveState();
+        renderAll();
+      } else {
+        pendingScanCode = code;
+        playBeep("error");
+        setBanner(evalRes.bannerText, evalRes.bannerType);
+        saveState();
+        renderAll();
+      }
+    }
+
+    function processCameraBarcode(code) {
+      const clean = String(code || "").trim();
+      if (!clean) return;
+      const now = Date.now();
+      if (clean === lastCameraReadCode && (now - lastCameraReadAt) < 900) {
+        return;
+      }
+      lastCameraReadCode = clean;
+      lastCameraReadAt = now;
+      pendingScanCode = clean;
+      currentInspectedBarcode = clean;
+
+      const evalRes = evaluateCodeForActiveMode(clean);
+      if (!evalRes.allowed) {
+        playBeep("error");
+      }
+      setBanner(evalRes.bannerText, evalRes.bannerType);
+      renderScanAndInspectSection();
+    }
+
+    function undoLastAction() {
+      if (state.logs.length === 0) return;
+      const last = state.logs.shift();
+      if (last.type === "inbound") {
+        const st = getStockItem(last.barcode);
+        if (st) {
+          st.qty = Math.max(0, st.qty - (last.delta || 1));
+          if (st.qty === 0 && !st.name) {
+            state.stock = state.stock.filter(i => i.barcode !== last.barcode);
+          }
+        }
+      } else if (last.type === "outbound") {
+        const ob = getOutboundItem(last.barcode);
+        const st = getStockItem(last.barcode);
+        if (ob) {
+          ob.scanned = Math.max(0, ob.scanned - (last.delta || 1));
+        }
+        if (st) {
+          st.qty += (last.delta || 1);
+        }
+      }
+      pendingScanCode = "";
+      currentInspectedBarcode = "";
+      setBanner("↩️ 已撤銷上一筆「" + last.barcode + "」登記", "warn");
+      saveState();
+      renderAll();
+    }
+
+    function adjustStockQty(barcode, delta) {
+      const st = getStockItem(barcode);
+      if (!st) return;
+      const nextQty = st.qty + delta;
+      if (nextQty < 0) return;
+      st.qty = nextQty;
+      const nowStr = new Date().toLocaleTimeString("zh-TW", { hour12: false });
+      state.logs.unshift({
+        time: nowStr,
+        type: delta > 0 ? "inbound" : "outbound",
+        barcode: st.barcode,
+        name: formatDisplayName(st),
+        delta: Math.abs(delta)
+      });
+      saveState();
+      renderAll();
+    }
+
+    /* 命名彈窗 */
+    function openRenameModal(barcode) {
+      if (!barcode) return;
+      renamingBarcode = barcode;
+      const st = getStockItem(barcode);
+      const ob = getOutboundItem(barcode);
+      const existingName = (ob && ob.name) || (st && st.name) || ("未命名機型 (" + barcode + ")");
+      document.getElementById("renameBarcodeDisplay").textContent = "條碼：" + barcode;
+      const inp = document.getElementById("renameInput");
+      inp.value = existingName;
+      document.getElementById("renameModal").classList.remove("hidden");
+      setTimeout(() => inp.focus(), 50);
+    }
+
+    function closeRenameModal() {
+      renamingBarcode = "";
+      document.getElementById("renameModal").classList.add("hidden");
+    }
+
+    function saveRenameModel() {
+      if (!renamingBarcode) return;
+      const newName = document.getElementById("renameInput").value.trim();
+      const st = getStockItem(renamingBarcode);
+      const ob = getOutboundItem(renamingBarcode);
+      if (st) st.name = newName;
+      if (ob) ob.name = newName;
+      saveState();
+      closeRenameModal();
+      renderAll();
+    }
+
+    /* 手動建檔入庫彈窗 */
+    function openManualInboundModal() {
+      document.getElementById("manualInboundCode").value = "";
+      document.getElementById("manualInboundName").value = "";
+      document.getElementById("manualInboundQty").value = "1";
+      document.getElementById("manualInboundModal").classList.remove("hidden");
+    }
+
+    function closeManualInboundModal() {
+      document.getElementById("manualInboundModal").classList.add("hidden");
+    }
+
+    function confirmManualInbound() {
+      const code = document.getElementById("manualInboundCode").value.trim();
+      const name = document.getElementById("manualInboundName").value.trim();
+      const qty = Math.max(1, parseInt(document.getElementById("manualInboundQty").value, 10) || 1);
+      if (!code) {
+        alert("請輸入商品條碼");
+        return;
+      }
+      let st = getStockItem(code);
+      if (!st) {
+        st = { barcode: code, name: name, qty: qty };
+        state.stock.push(st);
+      } else {
+        st.qty += qty;
+        if (name) st.name = name;
+      }
+      const nowStr = new Date().toLocaleTimeString("zh-TW", { hour12: false });
+      state.logs.unshift({ time: nowStr, type: "inbound", barcode: code, name: formatDisplayName(st), delta: qty });
+      saveState();
+      closeManualInboundModal();
+      renderAll();
+    }
+
+    /* 新增本日應出貨型號彈窗 */
+    function openAddOutboundModal() {
+      const sel = document.getElementById("stockSelectForOutbound");
+      sel.innerHTML = '<option value="">-- 請選擇或下方直接輸入條碼 --</option>' + state.stock.map(s => {
+        const label = formatDisplayName(s) + "（庫存 " + s.qty + " 台）";
+        return '<option value="' + s.barcode + '">' + label + '</option>';
+      }).join("");
+
+      const prefillCode = currentInspectedBarcode || pendingScanCode || "";
+      document.getElementById("outboundBarcodeInput").value = prefillCode;
+      const existingSt = prefillCode ? getStockItem(prefillCode) : null;
+      document.getElementById("outboundNameInput").value = existingSt ? existingSt.name : "";
+      document.getElementById("outboundQtyInput").value = "1";
+      document.getElementById("addOutboundModal").classList.remove("hidden");
+    }
+
+    function closeAddOutboundModal() {
+      document.getElementById("addOutboundModal").classList.add("hidden");
+    }
+
+    function onSelectStockForOutbound(barcode) {
+      if (!barcode) return;
+      const st = getStockItem(barcode);
+      document.getElementById("outboundBarcodeInput").value = barcode;
+      document.getElementById("outboundNameInput").value = st ? st.name : "";
+    }
+
+    function confirmAddOutboundItem() {
+      const code = document.getElementById("outboundBarcodeInput").value.trim();
+      const name = document.getElementById("outboundNameInput").value.trim();
+      const qty = Math.max(1, parseInt(document.getElementById("outboundQtyInput").value, 10) || 1);
+      if (!code) {
+        alert("請選擇或輸入商品條碼");
+        return;
+      }
+      let ob = getOutboundItem(code);
+      if (ob) {
+        ob.target += qty;
+        if (name) ob.name = name;
+      } else {
+        state.outbound.push({
+          barcode: code,
+          name: name,
+          target: qty,
+          scanned: 0
+        });
+      }
+      if (name) {
+        const st = getStockItem(code);
+        if (st && !st.name) st.name = name;
+      }
+      saveState();
+      closeAddOutboundModal();
+      renderAll();
+    }
+
+    function clearOutboundOrder() {
+      if (state.outbound.length === 0) return;
+      if (!confirm("確定要清空本日出貨核對清單嗎？")) return;
+      state.outbound = [];
+      saveState();
+      renderAll();
+    }
+
+    function clearHistoryLogs() {
+      if (state.logs.length === 0) return;
+      if (!confirm("確定要清空最近進出貨登記紀錄嗎？")) return;
+      state.logs = [];
+      saveState();
+      renderAll();
+    }
+
+    /* 相機控制（維持最單純、直覺的啟動與切換流程） */
+    async function stopAllCameraStreams() {
+      if (nativeScanTimer) {
+        clearInterval(nativeScanTimer);
+        nativeScanTimer = null;
+      }
+      if (nativeStream) {
+        try {
+          nativeStream.getTracks().forEach(t => t.stop());
+        } catch (e) {}
+        nativeStream = null;
+      }
+      usingNativeScanner = false;
+
+      if (html5QrCode) {
+        try {
+          if (isCameraRunning) {
+            await html5QrCode.stop();
+          }
+        } catch (e) {}
+        try {
+          await html5QrCode.clear();
+        } catch (e) {}
+        html5QrCode = null;
+      }
+      isCameraRunning = false;
+    }
+
+    async function startNativeBarcodeLoop(videoEl) {
+      if (typeof window.BarcodeDetector === "function") {
+        try {
+          nativeDetector = new window.BarcodeDetector();
+        } catch (e) {
+          nativeDetector = null;
+        }
+      } else {
+        nativeDetector = null;
+      }
+
+      if (!nativeDetector) {
+        setBanner("📷 鏡頭已開啟（若未自動辨識，請用下方輸入框或 +/- 登記）", "warn");
+        return;
+      }
+
+      if (nativeScanTimer) clearInterval(nativeScanTimer);
+      nativeScanTimer = setInterval(async () => {
+        if (!usingNativeScanner || !videoEl || videoEl.readyState < 2) return;
+        try {
+          const codes = await nativeDetector.detect(videoEl);
+          if (codes && codes.length > 0) {
+            const hit = codes.find(c => c && c.rawValue && String(c.rawValue).trim());
+            if (hit) {
+              processCameraBarcode(String(hit.rawValue).trim());
+            }
+          }
+        } catch (e) {}
+      }, 150);
+    }
+
+    async function startDirectMediaStreamFallback() {
+      const readerEl = document.getElementById("reader");
+      readerEl.innerHTML = '<video id="nativeCameraVideo" playsinline autoplay muted class="w-full h-64 object-cover rounded-xl bg-black"></video>';
+      const videoEl = document.getElementById("nativeCameraVideo");
+
+      const facing = preferFrontCamera ? "user" : "environment";
+      const constraintsList = [
+        { video: { facingMode: { ideal: facing } }, audio: false },
+        { video: { facingMode: facing }, audio: false },
+        { video: true, audio: false }
+      ];
+
+      let stream = null;
+      let lastErr = null;
+      for (const c of constraintsList) {
+        try {
+          stream = await navigator.mediaDevices.getUserMedia(c);
+          if (stream) break;
+        } catch (e) {
+          lastErr = e;
+        }
+      }
+      if (!stream) {
+        throw lastErr || new Error("無法取得相機串流");
+      }
+
+      nativeStream = stream;
+      videoEl.srcObject = stream;
+      await videoEl.play();
+      usingNativeScanner = true;
+      isCameraRunning = true;
+      await startNativeBarcodeLoop(videoEl);
+    }
+
+    async function openCameraInternal() {
+      const container = document.getElementById("cameraContainer");
+      const btn = document.getElementById("cameraToggleBtn");
+      const btnText = document.getElementById("cameraBtnText");
+
+      if (!window.isSecureContext && location.hostname !== "localhost" && location.hostname !== "127.0.0.1") {
+        setBanner("⚠️ 鏡頭需在 HTTPS 網址下才能開啟", "warn");
+        return;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        setBanner("⚠️ 此瀏覽器不支援相機功能", "warn");
+        return;
+      }
+
+      pendingScanCode = "";
+      lastCameraReadCode = "";
+      container.classList.remove("hidden");
+      btn.className = "w-full bg-rose-500 hover:bg-rose-600 text-white font-extrabold py-2.5 px-4 rounded-xl shadow-sm text-xs flex items-center justify-center gap-1.5 transition";
+      btnText.textContent = "關閉手機鏡頭";
+      setBanner("📷 正在啟動手機鏡頭...", "neutral");
+      renderScanAndInspectSection();
+
+      const facing = preferFrontCamera ? "user" : "environment";
+      try {
+        if (typeof Html5Qrcode === "function") {
+          html5QrCode = new Html5Qrcode("reader", { verbose: false });
+          const scanConfig = { fps: 10 };
+          const onSuccess = (decodedText) => processCameraBarcode(String(decodedText || "").trim());
+          const onFrameError = () => {};
+
+          try {
+            await html5QrCode.start({ facingMode: { ideal: facing } }, scanConfig, onSuccess, onFrameError);
+            isCameraRunning = true;
+          } catch (e1) {
+            try {
+              const cameras = await Html5Qrcode.getCameras();
+              if (cameras && cameras.length > 0) {
+                const targetCam = preferFrontCamera
+                  ? (cameras.find(c => /front|user|前/i.test(c.label)) || cameras[0])
+                  : (cameras.find(c => /back|rear|environment|後/i.test(c.label)) || cameras[cameras.length - 1]);
+                await html5QrCode.start(targetCam.id, scanConfig, onSuccess, onFrameError);
+                isCameraRunning = true;
+              } else {
+                await startDirectMediaStreamFallback();
+              }
+            } catch (e2) {
+              await startDirectMediaStreamFallback();
+            }
+          }
+        } else {
+          await startDirectMediaStreamFallback();
+        }
+
+        setBanner("📷 鏡頭已開啟，請對準條碼", "success");
+      } catch (err) {
+        await stopAllCameraStreams();
+        container.classList.add("hidden");
+        btn.className = "w-full bg-amber-500 hover:bg-amber-600 text-white font-extrabold py-2.5 px-4 rounded-xl shadow-sm text-xs flex items-center justify-center gap-1.5 transition";
+        btnText.textContent = "開啟手機鏡頭掃描";
+        setBanner("⚠️ 鏡頭啟動失敗，請改用條碼槍或手動輸入", "warn");
+      }
+    }
+
+    async function toggleCameraScanner() {
+      const container = document.getElementById("cameraContainer");
+      const btn = document.getElementById("cameraToggleBtn");
+      const btnText = document.getElementById("cameraBtnText");
+
+      if (isCameraRunning || usingNativeScanner) {
+        await stopAllCameraStreams();
+        pendingScanCode = "";
+        lastCameraReadCode = "";
+        container.classList.add("hidden");
+        btn.className = "w-full bg-amber-500 hover:bg-amber-600 text-white font-extrabold py-2.5 px-4 rounded-xl shadow-sm text-xs flex items-center justify-center gap-1.5 transition";
+        btnText.textContent = "開啟手機鏡頭掃描";
+        setBanner("🎯 尚未瞄準條碼（登記後自動關閉選項防重複）", "neutral");
+        renderScanAndInspectSection();
+        return;
+      }
+      await openCameraInternal();
+    }
+
+    async function switchCameraFacing() {
+      preferFrontCamera = !preferFrontCamera;
+      await stopAllCameraStreams();
+      await openCameraInternal();
+    }
+
+    /* 匯出與報表 */
+    function copyLineReport() {
+      const now = new Date().toLocaleString("zh-TW", { hour12: false });
+      const totalStock = state.stock.reduce((s, i) => s + i.qty, 0);
+      const obTarget = state.outbound.reduce((s, i) => s + i.target, 0);
+      const obDone = state.outbound.reduce((s, i) => s + i.scanned, 0);
+
+      let text = "📦【倉庫進出貨條碼核對回報】(" + now + ")\n";
+      text += "目前倉庫庫存：" + totalStock + " 台\n";
+      text += "本日出貨核對：" + obDone + " / " + obTarget + " 台\n";
+      if (state.outbound.length > 0) {
+        text += "--------------------\n";
+        state.outbound.forEach(i => {
+          const mark = i.scanned >= i.target ? "✅" : "⏳";
+          text += mark + " " + formatDisplayName(i) + " [" + i.barcode + "]：" + i.scanned + "/" + i.target + "\n";
+        });
+      }
+
+      navigator.clipboard.writeText(text).then(() => {
+        alert("已複製 LINE 進出貨回報內容！");
+      }).catch(() => {
+        prompt("請手動複製以下內容：", text);
+      });
+    }
+
+    function exportCSV() {
+      const rows = [["類型", "條碼", "機型名稱", "已核對/現有數量", "應出數量", "狀態"]];
+      state.stock.forEach(i => {
+        rows.push(["庫存", i.barcode, formatDisplayName(i), i.qty, i.qty, "現有庫存"]);
+      });
+      state.outbound.forEach(i => {
+        rows.push(["出貨核對", i.barcode, formatDisplayName(i), i.scanned, i.target, i.scanned >= i.target ? "已完成" : "未完成"]);
+      });
+      const csv = "\uFEFF" + rows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "倉庫進出貨核對_" + new Date().toISOString().slice(0, 10) + ".csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    /* 畫面渲染 */
+    function renderHeader() {
+      const isOutbound = state.mode === "outbound";
+      document.getElementById("modeBadgeText").textContent = isOutbound ? "出貨" : "入庫";
+      document.getElementById("soundIcon").textContent = state.soundEnabled ? "🔊" : "🔇";
+      document.getElementById("soundText").textContent = state.soundEnabled ? "音效開" : "音效關";
+
+      const tabIn = document.getElementById("tabInbound");
+      const tabOut = document.getElementById("tabOutbound");
+      if (isOutbound) {
+        tabIn.className = "py-2 text-xs font-bold rounded-xl transition flex items-center justify-center gap-1.5 bg-slate-800/90 text-slate-300 hover:text-white border border-slate-700/70";
+        tabOut.className = "py-2 text-xs font-bold rounded-xl transition flex items-center justify-center gap-1.5 bg-emerald-600 text-white shadow";
+      } else {
+        tabIn.className = "py-2 text-xs font-bold rounded-xl transition flex items-center justify-center gap-1.5 bg-blue-600 text-white shadow";
+        tabOut.className = "py-2 text-xs font-bold rounded-xl transition flex items-center justify-center gap-1.5 bg-slate-800/90 text-slate-300 hover:text-white border border-slate-700/70";
+      }
+    }
+
+    function renderStockSection() {
+      const totalQty = state.stock.reduce((s, i) => s + i.qty, 0);
+      document.getElementById("stockSectionTitle").innerHTML = '<span>▤</span><span>目前倉庫庫存清單 (' + totalQty + ' 台)</span>';
+      const el = document.getElementById("stockList");
+
+      if (state.stock.length === 0) {
+        el.innerHTML = '<div class="text-center py-4 text-xs text-slate-400">尚無庫存品項，可掃描入庫或點「+ 手動建檔」</div>';
+        return;
+      }
+
+      el.innerHTML = state.stock.map(item => {
+        const displayName = formatDisplayName(item);
+        return (
+          '<div class="border border-slate-200/90 rounded-2xl p-3 bg-white flex items-center justify-between gap-2">' +
+            '<div class="min-w-0 flex-1 space-y-1">' +
+              '<span class="inline-block bg-[#0b1528] text-white text-[11px] font-mono font-bold px-2 py-0.5 rounded-md">' + item.barcode + '</span>' +
+              '<div class="flex items-center gap-1.5">' +
+                '<p class="font-extrabold text-sm text-slate-900 truncate">' + displayName + '</p>' +
+                '<button onclick="openRenameModal('' + item.barcode + '')" class="text-slate-400 hover:text-slate-700 text-xs shrink-0" title="命名">✎</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="flex items-center gap-1.5 shrink-0">' +
+              '<button onclick="adjustStockQty('' + item.barcode + '', -1)" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">-</button>' +
+              '<span class="bg-[#0b1528] text-white text-xs font-extrabold px-2.5 py-1.5 rounded-xl min-w-[3.1rem] text-center">' + item.qty + '台</span>' +
+              '<button onclick="adjustStockQty('' + item.barcode + '', 1)" class="w-8 h-8 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs">+1</button>' +
+            '</div>' +
+          '</div>'
+        );
+      }).join("");
+    }
+
+    function renderOutboundSection() {
+      const doneSum = state.outbound.reduce((s, i) => s + i.scanned, 0);
+      const targetSum = state.outbound.reduce((s, i) => s + i.target, 0);
+      document.getElementById("outboundSectionTitle").innerHTML = '<span>☑</span><span>本日出貨核對清單 (' + doneSum + ' / ' + targetSum + ' 台)</span>';
+      document.getElementById("orderRatioLabel").textContent = doneSum + ' / ' + targetSum;
+
+      const todayStr = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+      document.getElementById("orderDateLabel").innerHTML = '<span>🚚</span><span>' + todayStr + ' 出貨單</span>';
+
+      const el = document.getElementById("outboundList");
+      if (state.outbound.length === 0) {
+        el.innerHTML = '<div class="border border-dashed border-slate-300 rounded-2xl py-6 px-3 text-center text-xs font-semibold text-slate-400">尚未設定本日應出貨型號</div>';
+        return;
+      }
+
+      el.innerHTML = state.outbound.map(item => {
+        const done = item.scanned >= item.target;
+        const displayName = formatDisplayName(item);
+        return (
+          '<div class="border rounded-2xl p-3 flex items-center justify-between gap-2 ' + (done ? "bg-emerald-50/70 border-emerald-300" : "bg-slate-50/60 border-slate-200") + '">' +
+            '<div class="min-w-0 flex-1">' +
+              '<p class="font-extrabold text-xs text-slate-900 truncate">' + (done ? "✅ " : "⬜ ") + displayName + '</p>' +
+              '<p class="text-[11px] font-mono text-slate-500 mt-0.5">' + item.barcode + '</p>' +
+            '</div>' +
+            '<span class="text-xs font-extrabold px-2.5 py-1 rounded-xl shrink-0 ' + (done ? "bg-emerald-600 text-white" : "bg-white border border-slate-300 text-slate-800") + '">' +
+              item.scanned + ' / ' + item.target + ' 台' +
+            '</span>' +
+          '</div>'
+        );
+      }).join("");
+    }
+
+    function renderHistorySection() {
+      const el = document.getElementById("historyList");
+      document.getElementById("undoBtn").disabled = state.logs.length === 0;
+      if (state.logs.length === 0) {
+        el.innerHTML = '<div class="text-center py-2 text-xs text-slate-400">尚無登記紀錄</div>';
+        return;
+      }
+      el.innerHTML = state.logs.slice(0, 8).map(log => {
+        const badge = log.type === "inbound"
+          ? '<span class="bg-blue-100 text-blue-700 font-bold px-1.5 py-0.5 rounded">入庫 +' + log.delta + '</span>'
+          : '<span class="bg-emerald-100 text-emerald-700 font-bold px-1.5 py-0.5 rounded">出貨 +' + log.delta + '</span>';
+        return (
+          '<div class="flex items-center justify-between gap-2 py-1 border-b border-slate-100 last:border-none">' +
+            '<div class="flex items-center gap-1.5 min-w-0">' +
+              badge +
+              '<span class="font-bold text-slate-800 truncate">' + log.name + '</span>' +
+            '</div>' +
+            '<span class="text-[11px] font-mono text-slate-400 shrink-0">' + log.time + '</span>' +
+          '</div>'
+        );
+      }).join("");
+    }
+
+    function renderAll() {
+      renderHeader();
+      renderScanAndInspectSection();
+      renderStockSection();
+      renderOutboundSection();
+      renderHistorySection();
+    }
+
+    window.addEventListener("DOMContentLoaded", loadState);
+  </script>
+</body>
+</html>
