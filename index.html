@@ -329,7 +329,7 @@
       const cleanName = name.trim();
       const id = "ORD_" + Date.now();
       state.orders[id] = {
-        id,
+        id: id,
         name: cleanName,
         items: [],
         history: []
@@ -376,7 +376,7 @@
         const autoName = prompt("尚無出貨單，請先輸入要建立的單號名稱：");
         if (!autoName || !autoName.trim()) return;
         const id = "ORD_" + Date.now();
-        state.orders[id] = { id, name: autoName.trim(), items: [], history: [] };
+        state.orders[id] = { id: id, name: autoName.trim(), items: [], history: [] };
         state.currentOrderId = id;
         dataset = state.orders[id];
       }
@@ -397,7 +397,7 @@
         dataset.items.push({
           barcode: cleanBarcode,
           name: name.trim() || cleanBarcode,
-          target,
+          target: target,
           scanned: 0
         });
       }
@@ -413,7 +413,7 @@
       processBarcode(code, false);
     }
 
-    function processBarcode(code, fromCamera = false) {
+    function processBarcode(code, fromCamera) {
       if (fromCamera && scanCooldown) return;
 
       const dataset = getActiveDataset();
@@ -645,7 +645,7 @@
         const isDone = item.scanned >= item.target;
         return (
           '<div class="border rounded-xl p-3 flex items-center justify-between gap-2 ' + (isDone ? "bg-emerald-50/70 border-emerald-300" : "bg-white border-slate-200") + '">' +
-            '<div class="min-w-0 flex-1" onclick="adjustItemCount('' + item.barcode + '', 1)">' +
+            '<div class="min-w-0 flex-1" onclick="adjustItemCount(\'' + item.barcode + '\', 1)">' +
               '<div class="flex items-center gap-1.5">' +
                 '<span class="text-sm">' + (isDone ? "✅" : "⬜") + '</span>' +
                 '<p class="font-bold text-sm text-slate-800 truncate">' + item.name + '</p>' +
@@ -653,12 +653,12 @@
               '<p class="text-xs font-mono text-slate-500 mt-0.5">條碼: ' + item.barcode + '</p>' +
             '</div>' +
             '<div class="flex items-center gap-1.5 shrink-0">' +
-              '<button onclick="adjustItemCount('' + item.barcode + '', -1)" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">-</button>' +
+              '<button onclick="adjustItemCount(\'' + item.barcode + '\', -1)" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">-</button>' +
               '<span class="text-sm font-extrabold min-w-[3.2rem] text-center ' + (isDone ? "text-emerald-700" : "text-slate-800") + '">' +
                 item.scanned + ' / ' + item.target +
               '</span>' +
-              '<button onclick="adjustItemCount('' + item.barcode + '', 1)" class="w-7 h-7 rounded-lg bg-emerald-600 hover:bg-emerald-700 font-bold text-white">+</button>' +
-              '<button onclick="deleteItem('' + item.barcode + '')" class="ml-1 text-slate-400 hover:text-rose-600 text-xs px-1" title="刪除品項">✕</button>' +
+              '<button onclick="adjustItemCount(\'' + item.barcode + '\', 1)" class="w-7 h-7 rounded-lg bg-emerald-600 hover:bg-emerald-700 font-bold text-white">+</button>' +
+              '<button onclick="deleteItem(\'' + item.barcode + '\')" class="ml-1 text-slate-400 hover:text-rose-600 text-xs px-1" title="刪除品項">✕</button>' +
             '</div>' +
           '</div>'
         );
@@ -684,11 +684,7 @@
     }
 
     function downloadSampleCSV() {
-      const sample = "﻿單號名稱,條碼,品名機型,數量
-單號A-01,4710001234567,嵌入式洗碗機,2
-單號A-01,4710009876543,倒T型排油煙機,1
-單號B-02,4710005556667,不鏽鋼水槽,3
-";
+      const sample = "\uFEFF單號名稱,條碼,品名機型,數量\n單號A-01,4710001234567,嵌入式洗碗機,2\n單號A-01,4710009876543,倒T型排油煙機,1\n單號B-02,4710005556667,不鏽鋼水槽,3\n";
       const blob = new Blob([sample], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -705,17 +701,19 @@
         return;
       }
 
-      const lines = raw.split(/?
-/).map(l => l.trim()).filter(Boolean);
+      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
       let importedCount = 0;
 
       lines.forEach((line, idx) => {
-        const cols = line.split(/,|	/).map(c => c.trim().replace(/^"|"$/g, ""));
+        const cols = line.split(/,|\t/).map(c => c.trim().replace(/^"|"$/g, ""));
         if (cols.length < 2) return;
         if (idx === 0 && (cols[0].includes("條碼") || cols[0].includes("單號"))) return;
 
         if (cols.length >= 4) {
-          const [orderName, barcode, itemName, qtyStr] = cols;
+          const orderName = cols[0];
+          const barcode = cols[1];
+          const itemName = cols[2];
+          const qtyStr = cols[3];
           if (!orderName || !barcode) return;
           const qty = Math.max(1, parseInt(qtyStr, 10) || 1);
 
@@ -732,11 +730,13 @@
             existing.target += qty;
             if (itemName) existing.name = itemName;
           } else {
-            order.items.push({ barcode, name: itemName || barcode, target: qty, scanned: 0 });
+            order.items.push({ barcode: barcode, name: itemName || barcode, target: qty, scanned: 0 });
           }
           importedCount++;
         } else {
-          const [barcode, itemName, qtyStr] = cols;
+          const barcode = cols[0];
+          const itemName = cols[1];
+          const qtyStr = cols[2];
           if (!barcode) return;
           const qty = Math.max(1, parseInt(qtyStr, 10) || 1);
 
@@ -753,7 +753,7 @@
             existing.target += qty;
             if (itemName) existing.name = itemName;
           } else {
-            dataset.items.push({ barcode, name: itemName || barcode, target: qty, scanned: 0 });
+            dataset.items.push({ barcode: barcode, name: itemName || barcode, target: qty, scanned: 0 });
           }
           importedCount++;
         }
@@ -766,27 +766,21 @@
       alert("成功匯入 " + importedCount + " 筆品項資料！");
     }
 
-    function copyLineReport(allOrders = false) {
+    function copyLineReport(allOrders) {
       const now = new Date().toLocaleString("zh-TW", { hour12: false });
       let text = "";
 
       if (allOrders && state.mode === "outbound") {
         const orderList = Object.values(state.orders);
         if (orderList.length === 0) return alert("目前沒有出貨單資料。");
-        text = "📦【倉庫出貨核對總表】(" + now + ")
-系統版本：" + APP_VERSION + "
-====================
-";
+        text = "📦【倉庫出貨核對總表】(" + now + ")\n系統版本：" + APP_VERSION + "\n====================\n";
         orderList.forEach(o => {
           const t = o.items.reduce((s, i) => s + i.target, 0);
           const d = o.items.reduce((s, i) => s + i.scanned, 0);
-          text += "
-📋 單號：" + o.name + " (" + d + "/" + t + ")
-";
+          text += "\n📋 單號：" + o.name + " (" + d + "/" + t + ")\n";
           o.items.forEach(i => {
             const mark = i.scanned >= i.target ? "✅" : "⏳";
-            text += "  " + mark + " " + i.name + " [" + i.barcode + "]：" + i.scanned + "/" + i.target + "
-";
+            text += "  " + mark + " " + i.name + " [" + i.barcode + "]：" + i.scanned + "/" + i.target + "\n";
           });
         });
       } else {
@@ -795,14 +789,10 @@
         const title = state.mode === "outbound" ? "出貨單：" + dataset.name : "入庫總倉登記";
         const t = dataset.items.reduce((s, i) => s + i.target, 0);
         const d = dataset.items.reduce((s, i) => s + i.scanned, 0);
-        text = "📦【" + title + "】(" + now + ")
-進度：" + d + "/" + t + " 件
---------------------
-";
+        text = "📦【" + title + "】(" + now + ")\n進度：" + d + "/" + t + " 件\n--------------------\n";
         dataset.items.forEach(i => {
           const mark = i.scanned >= i.target ? "✅" : "⏳";
-          text += mark + " " + i.name + " (" + i.barcode + ")：" + i.scanned + "/" + i.target + "
-";
+          text += mark + " " + i.name + " (" + i.barcode + ")：" + i.scanned + "/" + i.target + "\n";
         });
       }
 
@@ -813,7 +803,7 @@
       });
     }
 
-    function exportCSV(allOrders = false) {
+    function exportCSV(allOrders) {
       let rows = [["單號名稱", "條碼", "品名機型", "已掃數量", "應核對數量", "狀態"]];
 
       if (allOrders && state.mode === "outbound") {
@@ -833,8 +823,7 @@
         });
       }
 
-      const csvContent = "﻿" + rows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(",")).join("
-");
+      const csvContent = "\uFEFF" + rows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(",")).join("\n");
       const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
