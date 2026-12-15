@@ -143,11 +143,8 @@
           <button onclick="setFilter('done')" id="filterDone" class="text-[11px] font-bold px-2 py-1 rounded-lg bg-slate-100 text-slate-600">已完成</button>
         </div>
         <div class="flex items-center gap-1">
-          <button id="pickStockBtn" onclick="openStockPickModal()" class="hidden text-[11px] font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 px-2 py-1 rounded-lg">
-            📦 從庫存挑選
-          </button>
           <button id="addSingleBtn" onclick="addSingleItemPrompt()" class="text-[11px] font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2 py-1 rounded-lg">
-            + 新增品項
+            📦 挑選庫存
           </button>
         </div>
       </div>
@@ -838,31 +835,80 @@
         return;
       }
 
+      if (!window.isSecureContext && location.hostname !== "localhost" && location.hostname !== "127.0.0.1") {
+        setBanner("⚠️ 鏡頭需在 HTTPS 網址下才能開啟，目前請改用條碼槍或手動輸入", "warn");
+        return;
+      }
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        setBanner("⚠️ 此瀏覽器不支援相機串流，請改用條碼槍或手動輸入", "warn");
+        return;
+      }
+
       pendingScanCode = "";
       lastCameraReadCode = "";
       container.classList.remove("hidden");
       btnText.textContent = "關閉鏡頭掃描";
-      html5QrCode = new Html5Qrcode("reader");
+      setBanner("📷 正在請求相機權限並啟動鏡頭...", "neutral");
 
       try {
-        await html5QrCode.start(
-          { facingMode: { ideal: "environment" } },
-          {
-            fps: 12,
-            qrbox: { width: 270, height: 110 },
-            experimentalFeatures: { useBarCodeDetectorIfSupported: true }
-          },
-          (decodedText) => {
-            processBarcode(decodedText.trim(), true);
-          },
-          () => {}
-        );
+        html5QrCode = new Html5Qrcode("reader", { verbose: false });
+        const scanConfig = {
+          fps: 12,
+          qrbox: { width: 270, height: 110 },
+          experimentalFeatures: { useBarCodeDetectorIfSupported: true }
+        };
+        const onSuccess = (decodedText) => {
+          processBarcode(decodedText.trim(), true);
+        };
+        const onFrameError = () => {};
+
+        try {
+          await html5QrCode.start(
+            { facingMode: { ideal: "environment" } },
+            scanConfig,
+            onSuccess,
+            onFrameError
+          );
+        } catch (firstErr) {
+          const cameras = await Html5Qrcode.getCameras();
+          if (!cameras || cameras.length === 0) {
+            throw firstErr;
+          }
+          const backCam = cameras.find(c => /back|rear|environment|後/i.test(c.label)) || cameras[cameras.length - 1];
+          await html5QrCode.start(
+            backCam.id,
+            scanConfig,
+            onSuccess,
+            onFrameError
+          );
+        }
+
         isCameraRunning = true;
         updatePendingScanUI();
+        setBanner("📷 鏡頭已開啟，請將條碼放入框內", "success");
       } catch (err) {
-        alert("無法啟動相機，請確認瀏覽器已允許相機權限，或改用條碼槍／手動輸入。");
+        try {
+          if (html5QrCode) {
+            await html5QrCode.clear();
+          }
+        } catch (cleanupErr) {}
+        html5QrCode = null;
+        isCameraRunning = false;
         container.classList.add("hidden");
         btnText.textContent = "開啟鏡頭掃描";
+
+        const errName = (err && err.name) || "";
+        const errMsg = String((err && err.message) || err || "");
+        if (errName === "NotAllowedError" || errName === "PermissionDeniedError" || /permission|denied|not allowed/i.test(errMsg)) {
+          setBanner("❌ 相機權限被封鎖：請到 iPhone 設定 → Safari → 相機改為允許，或點網址列 aA 重設網站設定", "error");
+        } else if (errName === "NotFoundError" || errName === "DevicesNotFoundError") {
+          setBanner("⚠️ 找不到可用相機裝置，請改用條碼槍或手動輸入", "warn");
+        } else if (errName === "NotReadableError" || errName === "TrackStartError") {
+          setBanner("⚠️ 相機正被其他 App 占用，請關閉其他相機程式後再試", "warn");
+        } else {
+          setBanner("⚠️ 鏡頭啟動失敗（" + (errName || "相機初始化異常") + "），可直接掃描或輸入條碼核對", "warn");
+        }
       }
     }
 
@@ -878,10 +924,7 @@
         : "py-1.5 text-xs font-bold rounded-lg text-slate-300 hover:text-white transition";
 
       document.getElementById("orderSelectorBox").style.display = isOutbound ? "block" : "none";
-      document.getElementById("pickStockBtn").className = isOutbound
-        ? "text-[11px] font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 px-2 py-1 rounded-lg"
-        : "hidden";
-      document.getElementById("addSingleBtn").textContent = isOutbound ? "+ 挑選庫存" : "+ 新增入庫";
+      document.getElementById("addSingleBtn").textContent = isOutbound ? "📦 挑選庫存" : "+ 新增入庫";
 
       const orderIds = Object.keys(state.orders);
       document.getElementById("orderCountLabel").textContent = "共 " + orderIds.length + " 張單據";
