@@ -175,6 +175,35 @@
 
   </main>
 
+  <div id="modelNameModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-4 space-y-3 shadow-xl">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-sm text-slate-800">✏️ 設定機器型號名稱</h3>
+        <button onclick="closeModelNameModal()" class="text-slate-400 hover:text-slate-600 text-lg font-bold">✕</button>
+      </div>
+
+      <div class="bg-slate-100 rounded-xl px-3 py-2 text-xs font-mono text-slate-700">
+        條碼：<span id="modelNameBarcodeLabel" class="font-bold"></span>
+      </div>
+
+      <div class="space-y-1">
+        <label class="block text-xs font-bold text-slate-700">機器品牌與型號 *</label>
+        <input
+          id="modelNameInput"
+          type="text"
+          placeholder="例如：BOSCH 洗碗機 SMS6ZCI08E"
+          class="w-full border-2 border-slate-800 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+          onkeydown="if(event.key==='Enter'){ event.preventDefault(); saveModelName(); }"
+        />
+      </div>
+
+      <div class="flex justify-end gap-2 pt-1">
+        <button onclick="closeModelNameModal()" class="px-3.5 py-1.5 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl">取消</button>
+        <button onclick="saveModelName()" class="px-4 py-1.5 text-xs font-bold text-white bg-slate-900 hover:bg-slate-800 rounded-xl">儲存型號</button>
+      </div>
+    </div>
+  </div>
+
   <div id="stockPickModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-lg w-full p-4 space-y-3 shadow-xl max-h-[85vh] flex flex-col">
       <div class="flex items-center justify-between">
@@ -249,34 +278,6 @@
     </div>
   </div>
 
-  <div id="modelNameModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-4 space-y-3 shadow-xl">
-      <div class="flex items-center justify-between">
-        <h3 class="font-bold text-sm text-slate-800">✏️ 設定機器型號名稱</h3>
-        <button onclick="closeModelNameModal()" class="text-slate-400 hover:text-slate-600 text-lg font-bold">✕</button>
-      </div>
-
-      <div class="bg-slate-100 rounded-xl px-3 py-2 text-xs font-mono text-slate-700">
-        條碼：<span id="modelNameBarcodeLabel" class="font-bold"></span>
-      </div>
-
-      <div class="space-y-1">
-        <label for="modelNameInput" class="block text-xs font-bold text-slate-700">機器品牌與型號 *</label>
-        <input
-          id="modelNameInput"
-          type="text"
-          onkeydown="if(event.key==='Enter'){ event.preventDefault(); saveModelName(); }"
-          class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-slate-800"
-        />
-      </div>
-
-      <div class="flex justify-end gap-2 pt-1">
-        <button onclick="closeModelNameModal()" class="px-3.5 py-1.5 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl">取消</button>
-        <button onclick="saveModelName()" class="px-3.5 py-1.5 text-xs font-bold text-white bg-slate-900 hover:bg-slate-800 rounded-xl">儲存型號</button>
-      </div>
-    </div>
-  </div>
-
   <script>
     const APP_VERSION = "v1.3.0";
     const STORAGE_KEY = "warehouse_scanner_data_v1";
@@ -296,8 +297,6 @@
     let html5QrCode = null;
     let isCameraRunning = false;
     let pendingScanCode = "";
-    let editingBarcode = "";
-    let editingScope = "inbound";
 
     function loadState() {
       try {
@@ -633,66 +632,6 @@
       processBarcode(code, false);
     }
 
-    function syncModelNameAcrossLists(barcode, newName, scope) {
-      const lower = barcode.toLowerCase();
-      const st = (state.inbound.items || []).find(i => i.barcode.toLowerCase() === lower);
-      if (st && (scope === "inbound" || !st.name || st.name === st.barcode)) {
-        st.name = newName;
-      }
-      Object.values(state.orders || {}).forEach(ord => {
-        (ord.items || []).forEach(it => {
-          if (it.barcode.toLowerCase() === lower && (scope === "outbound" || !it.name || it.name === it.barcode)) {
-            it.name = newName;
-          }
-        });
-      });
-    }
-
-    function openModelNameModal(barcode, scope) {
-      const targetScope = scope || state.mode;
-      const dataset = targetScope === "inbound" ? state.inbound : getActiveDataset();
-      if (!dataset) return;
-      const item = (dataset.items || []).find(i => i.barcode.toLowerCase() === barcode.toLowerCase());
-      if (!item) return;
-
-      editingBarcode = item.barcode;
-      editingScope = targetScope;
-      document.getElementById("modelNameBarcodeLabel").textContent = item.barcode;
-      const defaultVal = (item.name && item.name !== item.barcode) ? item.name : ("未命名機型 (" + item.barcode + ")");
-      const inputEl = document.getElementById("modelNameInput");
-      inputEl.value = defaultVal;
-      document.getElementById("modelNameModal").classList.remove("hidden");
-      setTimeout(() => {
-        inputEl.focus();
-        inputEl.select();
-      }, 30);
-    }
-
-    function closeModelNameModal() {
-      editingBarcode = "";
-      document.getElementById("modelNameModal").classList.add("hidden");
-    }
-
-    function saveModelName() {
-      if (!editingBarcode) return;
-      const inputEl = document.getElementById("modelNameInput");
-      const trimmed = inputEl.value.trim();
-      const finalName = trimmed || ("未命名機型 (" + editingBarcode + ")");
-      const dataset = editingScope === "inbound" ? state.inbound : getActiveDataset();
-      if (dataset) {
-        const item = (dataset.items || []).find(i => i.barcode.toLowerCase() === editingBarcode.toLowerCase());
-        if (item) {
-          item.name = finalName;
-        }
-      }
-      syncModelNameAcrossLists(editingBarcode, finalName, editingScope);
-      saveState();
-      updatePendingScanUI();
-      renderAll();
-      setBanner("✏️ 已更新型號名稱：" + finalName + " [" + editingBarcode + "]", "success");
-      closeModelNameModal();
-    }
-
     function evaluateBarcodeForMode(dataset, code) {
       if (state.mode === "outbound") {
         const matched = dataset.items.find(i => i.barcode.toLowerCase() === code.toLowerCase());
@@ -825,9 +764,10 @@
 
       let item = dataset.items.find(i => i.barcode.toLowerCase() === code.toLowerCase());
       if (!item) {
+        const defaultModelName = "未命名機型 (" + code + ")";
         item = {
           barcode: code,
-          name: "未命名機型 (" + code + ")",
+          name: defaultModelName,
           target: 1,
           scanned: 1
         };
@@ -835,9 +775,7 @@
         dataset.history.push({ barcode: item.barcode, time: new Date().toLocaleTimeString(), createdNew: true });
         playBeep("success");
         setBanner("🆕 已掃描登記建檔：" + item.name + "（庫存 1 件）", "success");
-        saveState();
-        renderAll();
-        openModelNameModal(code, "inbound");
+        openModelNameModal(item.barcode);
         return;
       }
 
@@ -1110,7 +1048,6 @@
               '<div class="flex items-center gap-1">' +
                 '<span class="text-xs">' + (isDone ? "✅" : "⬜") + '</span>' +
                 '<p class="font-bold text-xs text-slate-800 truncate">' + item.name + '</p>' +
-                '<button onclick="openModelNameModal('' + item.barcode + '', '' + state.mode + '')" class="text-slate-400 hover:text-slate-700 text-[11px] px-1 shrink-0" title="設定機器型號名稱">✏️</button>' +
               '</div>' +
               '<p class="text-[11px] font-mono text-slate-500 mt-0.5 select-all truncate">條碼: ' + item.barcode + (isOutbound ? ' · 總倉剩: ' + getStockOnHandQty(item.barcode) : '') + '</p>' +
             '</div>' +
@@ -1120,11 +1057,71 @@
                 item.scanned + ' / ' + item.target +
               '</span>' +
               '<button onclick="adjustItemCount(\'' + item.barcode + '\', 1)" ' + (plusDisabled ? "disabled" : "") + ' class="w-6 h-6 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:text-slate-500 font-bold text-white text-xs">+</button>' +
-              '<button onclick="deleteItem(\'' + item.barcode + '\')" class="ml-0.5 text-slate-400 hover:text-rose-600 text-xs px-1" title="刪除品項">✕</button>' +
+              '<button onclick="openModelNameModal(\'' + item.barcode + '\')" class="ml-0.5 text-slate-400 hover:text-blue-600 text-xs px-1" title="設定機器型號名稱">✏️</button>' +
+              '<button onclick="deleteItem(\'' + item.barcode + '\')" class="text-slate-400 hover:text-rose-600 text-xs px-1" title="刪除品項">✕</button>' +
             '</div>' +
           '</div>'
         );
       }).join("");
+    }
+
+    let editingModelBarcode = "";
+
+    function openModelNameModal(barcode) {
+      const dataset = getActiveDataset();
+      if (!dataset) return;
+      const item = dataset.items.find(i => i.barcode.toLowerCase() === String(barcode).toLowerCase());
+      if (!item) return;
+      editingModelBarcode = item.barcode;
+      document.getElementById("modelNameBarcodeLabel").textContent = item.barcode;
+      const inputEl = document.getElementById("modelNameInput");
+      const currentName = (item.name && item.name.trim()) ? item.name.trim() : ("未命名機型 (" + item.barcode + ")");
+      inputEl.value = currentName;
+      document.getElementById("modelNameModal").classList.remove("hidden");
+      setTimeout(() => {
+        inputEl.focus();
+        inputEl.select();
+      }, 50);
+    }
+
+    function closeModelNameModal() {
+      editingModelBarcode = "";
+      document.getElementById("modelNameModal").classList.add("hidden");
+    }
+
+    function saveModelName() {
+      if (!editingModelBarcode) return;
+      const inputEl = document.getElementById("modelNameInput");
+      const val = inputEl.value.trim();
+      if (!val) {
+        alert("請輸入機器品牌與型號！");
+        inputEl.focus();
+        return;
+      }
+      const dataset = getActiveDataset();
+      if (dataset) {
+        const item = dataset.items.find(i => i.barcode.toLowerCase() === editingModelBarcode.toLowerCase());
+        if (item) {
+          item.name = val;
+          // Sync name across inbound stock and outbound orders for matching barcode
+          (state.inbound.items || []).forEach(st => {
+            if (st.barcode.toLowerCase() === item.barcode.toLowerCase()) {
+              st.name = val;
+            }
+          });
+          Object.values(state.orders || {}).forEach(ord => {
+            (ord.items || []).forEach(it => {
+              if (it.barcode.toLowerCase() === item.barcode.toLowerCase()) {
+                it.name = val;
+              }
+            });
+          });
+        }
+      }
+      saveState();
+      renderAll();
+      setBanner("✏️ 已儲存機器型號：" + val, "success");
+      closeModelNameModal();
     }
 
     function openImportModal() {
