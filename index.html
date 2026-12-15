@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>倉庫進出貨系統 v1.1.0</title>
+  <title>倉庫進出貨系統 v1.3.0</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
   <style>
@@ -30,7 +30,7 @@
       <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-700">
         <div class="flex items-center gap-1.5 flex-wrap">
           <h1 class="text-base font-bold tracking-wide">倉庫進出貨系統</h1>
-          <span class="text-[11px] font-mono bg-emerald-600/30 text-emerald-300 border border-emerald-500/40 px-2 py-0.5 rounded-full">v1.1.0</span>
+          <span class="text-[11px] font-mono bg-emerald-600/30 text-emerald-300 border border-emerald-500/40 px-2 py-0.5 rounded-full">v1.3.0</span>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
           <button onclick="openBackupModal()" class="text-[11px] bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold px-2.5 py-1 rounded-full">
@@ -116,7 +116,7 @@
           <div id="pendingScanSummary" class="text-xs font-bold leading-snug"></div>
           <div class="grid grid-cols-2 gap-1.5">
             <button id="confirmScanBtn" onclick="confirmPendingScan()" class="bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:text-slate-500 text-white text-xs font-bold py-2 px-2 rounded-lg">
-              ✅ 確認登記 (保留鏡頭)
+              ✅ 確認登記
             </button>
             <button onclick="clearPendingScan()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold py-2 px-2 rounded-lg">
               ✕ 清除重掃
@@ -249,8 +249,36 @@
     </div>
   </div>
 
+  <div id="modelNameModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-4 space-y-3 shadow-xl">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-sm text-slate-800">✏️ 設定機器型號名稱</h3>
+        <button onclick="closeModelNameModal()" class="text-slate-400 hover:text-slate-600 text-lg font-bold">✕</button>
+      </div>
+
+      <div class="bg-slate-100 rounded-xl px-3 py-2 text-xs font-mono text-slate-700">
+        條碼：<span id="modelNameBarcodeLabel" class="font-bold"></span>
+      </div>
+
+      <div class="space-y-1">
+        <label for="modelNameInput" class="block text-xs font-bold text-slate-700">機器品牌與型號 *</label>
+        <input
+          id="modelNameInput"
+          type="text"
+          onkeydown="if(event.key==='Enter'){ event.preventDefault(); saveModelName(); }"
+          class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-slate-800"
+        />
+      </div>
+
+      <div class="flex justify-end gap-2 pt-1">
+        <button onclick="closeModelNameModal()" class="px-3.5 py-1.5 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl">取消</button>
+        <button onclick="saveModelName()" class="px-3.5 py-1.5 text-xs font-bold text-white bg-slate-900 hover:bg-slate-800 rounded-xl">儲存型號</button>
+      </div>
+    </div>
+  </div>
+
   <script>
-    const APP_VERSION = "v1.1.0";
+    const APP_VERSION = "v1.3.0";
     const STORAGE_KEY = "warehouse_scanner_data_v1";
 
     let state = {
@@ -268,6 +296,8 @@
     let html5QrCode = null;
     let isCameraRunning = false;
     let pendingScanCode = "";
+    let editingBarcode = "";
+    let editingScope = "inbound";
 
     function loadState() {
       try {
@@ -401,19 +431,48 @@
       return (state.inbound.items || []).find(i => i.barcode.toLowerCase() === code.toLowerCase()) || null;
     }
 
+    function getStockOnHandQty(code) {
+      const st = getStockItemByBarcode(code);
+      if (!st) return 0;
+      return Math.max(0, Number(st.scanned || 0));
+    }
+
     function getAvailableStockQty(code) {
       const st = getStockItemByBarcode(code);
       if (!st) return 0;
-      const totalStock = Math.max(0, st.scanned || st.target || 0);
-      let allocatedInOrders = 0;
+      const onHand = getStockOnHandQty(code);
+      let reservedForUnshipped = 0;
       Object.values(state.orders).forEach(ord => {
         (ord.items || []).forEach(it => {
           if (it.barcode.toLowerCase() === code.toLowerCase()) {
-            allocatedInOrders += (it.target || 0);
+            const remainingTarget = Math.max(0, Number(it.target || 0) - Number(it.scanned || 0));
+            reservedForUnshipped += remainingTarget;
           }
         });
       });
-      return Math.max(0, totalStock - allocatedInOrders);
+      return Math.max(0, onHand - reservedForUnshipped);
+    }
+
+    function deductInboundStock(code, qty) {
+      const st = getStockItemByBarcode(code);
+      if (!st) return false;
+      const current = getStockOnHandQty(code);
+      if (current < qty) return false;
+      st.scanned = current - qty;
+      st.target = Math.max(st.target || 0, st.scanned);
+      return true;
+    }
+
+    function restoreInboundStock(code, qty) {
+      if (qty <= 0) return;
+      let st = getStockItemByBarcode(code);
+      if (!st) {
+        st = { barcode: code, name: code, target: qty, scanned: qty };
+        state.inbound.items.push(st);
+        return;
+      }
+      st.scanned = Math.max(0, Number(st.scanned || 0)) + qty;
+      st.target = Math.max(Number(st.target || 0), st.scanned);
     }
 
     function openStockPickModal() {
@@ -428,7 +487,7 @@
         listEl.innerHTML = '<div class="text-center py-6 text-xs text-slate-400">入庫總倉目前尚無庫存品項，請先至「入庫總倉登記建檔」登錄。</div>';
       } else {
         listEl.innerHTML = stockItems.map((st, idx) => {
-          const totalQty = Math.max(0, st.scanned || st.target || 0);
+          const totalQty = getStockOnHandQty(st.barcode);
           const avail = getAvailableStockQty(st.barcode);
           const disabledAttr = avail <= 0 ? "disabled" : "";
           return (
@@ -574,6 +633,66 @@
       processBarcode(code, false);
     }
 
+    function syncModelNameAcrossLists(barcode, newName, scope) {
+      const lower = barcode.toLowerCase();
+      const st = (state.inbound.items || []).find(i => i.barcode.toLowerCase() === lower);
+      if (st && (scope === "inbound" || !st.name || st.name === st.barcode)) {
+        st.name = newName;
+      }
+      Object.values(state.orders || {}).forEach(ord => {
+        (ord.items || []).forEach(it => {
+          if (it.barcode.toLowerCase() === lower && (scope === "outbound" || !it.name || it.name === it.barcode)) {
+            it.name = newName;
+          }
+        });
+      });
+    }
+
+    function openModelNameModal(barcode, scope) {
+      const targetScope = scope || state.mode;
+      const dataset = targetScope === "inbound" ? state.inbound : getActiveDataset();
+      if (!dataset) return;
+      const item = (dataset.items || []).find(i => i.barcode.toLowerCase() === barcode.toLowerCase());
+      if (!item) return;
+
+      editingBarcode = item.barcode;
+      editingScope = targetScope;
+      document.getElementById("modelNameBarcodeLabel").textContent = item.barcode;
+      const defaultVal = (item.name && item.name !== item.barcode) ? item.name : ("未命名機型 (" + item.barcode + ")");
+      const inputEl = document.getElementById("modelNameInput");
+      inputEl.value = defaultVal;
+      document.getElementById("modelNameModal").classList.remove("hidden");
+      setTimeout(() => {
+        inputEl.focus();
+        inputEl.select();
+      }, 30);
+    }
+
+    function closeModelNameModal() {
+      editingBarcode = "";
+      document.getElementById("modelNameModal").classList.add("hidden");
+    }
+
+    function saveModelName() {
+      if (!editingBarcode) return;
+      const inputEl = document.getElementById("modelNameInput");
+      const trimmed = inputEl.value.trim();
+      const finalName = trimmed || ("未命名機型 (" + editingBarcode + ")");
+      const dataset = editingScope === "inbound" ? state.inbound : getActiveDataset();
+      if (dataset) {
+        const item = (dataset.items || []).find(i => i.barcode.toLowerCase() === editingBarcode.toLowerCase());
+        if (item) {
+          item.name = finalName;
+        }
+      }
+      syncModelNameAcrossLists(editingBarcode, finalName, editingScope);
+      saveState();
+      updatePendingScanUI();
+      renderAll();
+      setBanner("✏️ 已更新型號名稱：" + finalName + " [" + editingBarcode + "]", "success");
+      closeModelNameModal();
+    }
+
     function evaluateBarcodeForMode(dataset, code) {
       if (state.mode === "outbound") {
         const matched = dataset.items.find(i => i.barcode.toLowerCase() === code.toLowerCase());
@@ -594,11 +713,20 @@
             message: "⚠️ 數量已滿：「" + matched.name + "」已達應出數量 (" + matched.scanned + "/" + matched.target + ")，請勿超刷"
           };
         }
+        const onHandNow = getStockOnHandQty(code);
+        if (onHandNow <= 0) {
+          return {
+            status: "full",
+            canRegister: false,
+            overlayText: "條碼：" + code + " · 總倉無庫存",
+            message: "⚠️ 總倉無庫存：「" + matched.name + "」入庫總倉現存 0 件，無法扣帳出貨"
+          };
+        }
         return {
           status: "ok",
           canRegister: true,
-          overlayText: "條碼：" + code + " · 型號正確 (" + (matched.scanned + 1) + "/" + matched.target + ")",
-          message: "✅ 型號正確可登記：" + matched.name + " [" + code + "] (" + (matched.scanned + 1) + "/" + matched.target + ")"
+          overlayText: "條碼：" + code + " · 扣後剩 " + (onHandNow - 1) + " 件",
+          message: "✅ 型號正確：" + matched.name + " (" + (matched.scanned + 1) + "/" + matched.target + ")｜總倉現存 " + onHandNow + " → 扣後剩 " + (onHandNow - 1) + " 件"
         };
       }
 
@@ -677,14 +805,20 @@
           return;
         }
         const item = dataset.items.find(i => i.barcode.toLowerCase() === code.toLowerCase());
+        if (!deductInboundStock(item.barcode, 1)) {
+          playBeep("error");
+          setBanner("⚠️ 總倉無庫存：「" + item.name + "」剩餘 0 件，無法扣帳！", "warn");
+          return;
+        }
         item.scanned += 1;
-        dataset.history.push({ barcode: item.barcode, time: new Date().toLocaleTimeString(), createdNew: false });
+        const remStock = getStockOnHandQty(item.barcode);
+        dataset.history.push({ barcode: item.barcode, time: new Date().toLocaleTimeString(), createdNew: false, deducted: 1 });
         if (item.scanned === item.target) {
           playBeep("complete");
-          setBanner("🎉 型號正確且已全數核對完成：" + item.name + " (" + item.scanned + "/" + item.target + ")", "success");
+          setBanner("🎉 已出貨扣帳完成：" + item.name + " (" + item.scanned + "/" + item.target + ")｜總倉剩餘 " + remStock + " 件", "success");
         } else {
           playBeep("success");
-          setBanner("✅ 型號正確，已登記：" + item.name + " (" + item.scanned + "/" + item.target + ")", "success");
+          setBanner("✅ 已出貨扣帳：" + item.name + " (" + item.scanned + "/" + item.target + ")｜總倉剩餘 " + remStock + " 件", "success");
         }
         return;
       }
@@ -693,7 +827,7 @@
       if (!item) {
         item = {
           barcode: code,
-          name: code,
+          name: "未命名機型 (" + code + ")",
           target: 1,
           scanned: 1
         };
@@ -701,6 +835,9 @@
         dataset.history.push({ barcode: item.barcode, time: new Date().toLocaleTimeString(), createdNew: true });
         playBeep("success");
         setBanner("🆕 已掃描登記建檔：" + item.name + "（庫存 1 件）", "success");
+        saveState();
+        renderAll();
+        openModelNameModal(code, "inbound");
         return;
       }
 
@@ -773,10 +910,16 @@
           setBanner("↩️ 已復原新建檔品項：「" + item.barcode + "」", "warn");
         } else if (item.scanned > 0) {
           item.scanned -= 1;
-          if (state.mode === "inbound") {
-            item.target = Math.max(1, item.scanned);
+          if (state.mode === "outbound" && last.deducted) {
+            restoreInboundStock(item.barcode, last.deducted);
+            const remStock = getStockOnHandQty(item.barcode);
+            setBanner("↩️ 已復原並回補總倉 +" + last.deducted + " 件：" + item.name + " (" + item.scanned + "/" + item.target + ")｜總倉現存 " + remStock + " 件", "warn");
+          } else {
+            if (state.mode === "inbound") {
+              item.target = Math.max(1, item.scanned);
+            }
+            setBanner("↩️ 已復原 1 筆：" + item.name + " (" + item.scanned + "/" + item.target + ")", "warn");
           }
-          setBanner("↩️ 已復原 1 筆：" + item.name + " (" + item.scanned + "/" + item.target + ")", "warn");
         }
       }
       saveState();
@@ -791,20 +934,22 @@
 
       if (delta > 0) {
         if (state.mode === "outbound") {
-          const avail = getAvailableStockQty(item.barcode);
+          const onHandNow = getStockOnHandQty(item.barcode);
           if (item.scanned >= item.target) {
             playBeep("error");
             setBanner("⚠️ 「" + item.name + "」已達出貨單應出上限 (" + item.target + ")，無法再增加！", "warn");
             return;
           }
-          if (avail <= 0) {
+          if (!deductInboundStock(item.barcode, 1)) {
             playBeep("error");
-            setBanner("❌ 「" + item.name + "」可用庫存已為 0，無法增加出貨量！", "error");
+            setBanner("⚠️ 總倉無庫存：「" + item.name + "」現存 " + onHandNow + " 件，無法扣帳出貨！", "warn");
             return;
           }
           item.scanned += 1;
-          dataset.history.push({ barcode: item.barcode, time: new Date().toLocaleTimeString(), createdNew: false });
+          const remStock = getStockOnHandQty(item.barcode);
+          dataset.history.push({ barcode: item.barcode, time: new Date().toLocaleTimeString(), createdNew: false, deducted: 1 });
           playBeep(item.scanned === item.target ? "complete" : "success");
+          setBanner("✅ 已出貨扣帳：" + item.name + " (" + item.scanned + "/" + item.target + ")｜總倉剩餘 " + remStock + " 件", "success");
           updatePendingScanUI();
         } else {
           item.scanned += 1;
@@ -814,7 +959,11 @@
         }
       } else if (delta < 0 && item.scanned > 0) {
         item.scanned -= 1;
-        if (state.mode === "inbound") {
+        if (state.mode === "outbound") {
+          restoreInboundStock(item.barcode, 1);
+          const remStock = getStockOnHandQty(item.barcode);
+          setBanner("↩️ 已減 1 件並回補總倉 +1 件：" + item.name + " (" + item.scanned + "/" + item.target + ")｜總倉現存 " + remStock + " 件", "warn");
+        } else {
           item.target = Math.max(1, item.scanned);
         }
         updatePendingScanUI();
@@ -961,8 +1110,9 @@
               '<div class="flex items-center gap-1">' +
                 '<span class="text-xs">' + (isDone ? "✅" : "⬜") + '</span>' +
                 '<p class="font-bold text-xs text-slate-800 truncate">' + item.name + '</p>' +
+                '<button onclick="openModelNameModal('' + item.barcode + '', '' + state.mode + '')" class="text-slate-400 hover:text-slate-700 text-[11px] px-1 shrink-0" title="設定機器型號名稱">✏️</button>' +
               '</div>' +
-              '<p class="text-[11px] font-mono text-slate-500 mt-0.5 select-all truncate">條碼: ' + item.barcode + '</p>' +
+              '<p class="text-[11px] font-mono text-slate-500 mt-0.5 select-all truncate">條碼: ' + item.barcode + (isOutbound ? ' · 總倉剩: ' + getStockOnHandQty(item.barcode) : '') + '</p>' +
             '</div>' +
             '<div class="flex items-center gap-1 shrink-0">' +
               '<button onclick="adjustItemCount(\'' + item.barcode + '\', -1)" class="w-6 h-6 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-700 text-xs">-</button>' +
