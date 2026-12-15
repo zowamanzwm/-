@@ -33,45 +33,47 @@
           <span class="text-[11px] font-mono bg-emerald-600/30 text-emerald-300 border border-emerald-500/40 px-2 py-0.5 rounded-full">v2.0.0</span>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
-          <button onclick="openTransferModal()" class="text-[11px] bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold px-2.5 py-1 rounded-full">
-            🔄 庫存調撥
-          </button>
           <button onclick="openBackupModal()" class="text-[11px] bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold px-2.5 py-1 rounded-full">
             💾 備份/還原
           </button>
-          <button id="soundToggleBtn" onclick="toggleSound()" class="text-[11px] bg-slate-800 hover:bg-slate-700 border border-slate-600 px-2 py-1 rounded-full">
+          <button id="soundToggleBtn" onclick="toggleSound()" class="text-[11px] bg-slate-800 hover:bg-slate-700 border border-slate-600 px-2.5 py-1 rounded-full">
             <span id="soundIcon">🔊</span> <span id="soundText">音效開</span>
           </button>
         </div>
       </div>
 
-      <div class="bg-slate-800/95 border border-slate-700 rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-2">
-        <span class="text-[11px] font-bold text-slate-300 shrink-0">🏢 目前公司：</span>
-        <div class="grid grid-cols-2 gap-1.5 flex-1">
-          <button id="companyBtnA" onclick="switchCompany('A')" class="py-1 px-2 text-xs font-bold rounded-lg bg-sky-600 text-white shadow transition truncate">
-            A公司
+      <!-- Company switcher & transfer -->
+      <div class="flex items-center justify-between gap-1.5 bg-slate-800/90 border border-slate-700 p-1.5 rounded-xl">
+        <div class="grid grid-cols-2 gap-1 flex-1 bg-slate-900 p-0.5 rounded-lg">
+          <button id="companyBtnA" onclick="switchCompany('A')" class="py-1 text-xs font-bold rounded-md bg-amber-500 text-slate-950 shadow transition">
+            🏢 A公司
           </button>
-          <button id="companyBtnB" onclick="switchCompany('B')" class="py-1 px-2 text-xs font-bold rounded-lg bg-slate-900 text-slate-300 hover:text-white border border-slate-700 transition truncate">
-            B公司
+          <button id="companyBtnB" onclick="switchCompany('B')" class="py-1 text-xs font-bold rounded-md text-slate-300 hover:text-white transition">
+            🏢 B公司
           </button>
         </div>
+        <button onclick="openTransferModal()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow shrink-0">
+          🔄 庫存調撥
+        </button>
       </div>
 
-      <div class="grid grid-cols-3 gap-1.5 bg-slate-800 p-1 rounded-xl border border-slate-700">
+      <!-- 3-mode tabs -->
+      <div class="grid grid-cols-3 gap-1 bg-slate-800 p-1 rounded-xl border border-slate-700">
         <button id="tabOutbound" onclick="switchMode('outbound')" class="py-1.5 text-xs font-bold rounded-lg bg-emerald-600 text-white shadow transition">
           🚚 出貨核對
         </button>
         <button id="tabInbound" onclick="switchMode('inbound')" class="py-1.5 text-xs font-bold rounded-lg text-slate-300 hover:text-white transition">
           📥 進貨登記
         </button>
-        <button id="tabStock" onclick="switchMode('stock')" class="py-1.5 text-xs font-bold rounded-lg text-slate-300 hover:text-white transition">
+        <button id="tabInventory" onclick="switchMode('inventory')" class="py-1.5 text-xs font-bold rounded-lg text-slate-300 hover:text-white transition">
           📦 庫存總覽
         </button>
       </div>
 
+      <!-- Outbound order selector -->
       <div id="orderSelectorBox" class="bg-slate-800/90 border border-slate-700 rounded-xl p-2 space-y-1.5">
         <div class="flex items-center justify-between text-[11px] text-slate-400">
-          <span>📋 出貨單 / 案場</span>
+          <span id="orderCompanyLabel">📋 出貨單 / 案場（A公司）</span>
           <span id="orderCountLabel">共 0 張單據</span>
         </div>
         <select id="orderSelect" onchange="changeCurrentOrder(this.value)" class="w-full bg-slate-900 text-white text-xs font-semibold border border-emerald-500/60 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
@@ -82,14 +84,14 @@
           <button onclick="createNewOrderPrompt()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold py-1.5 px-1 rounded-lg">
             ➕ 新增單號
           </button>
-          <button onclick="renameCurrentOrderPrompt()" class="bg-slate-700 hover:bg-slate-600 text-white text-[11px] font-bold py-1.5 px-1 rounded-lg">
+          <button onclick="renameCurrentOrderPrompt()" class="bg-amber-600 hover:bg-amber-500 text-white text-[11px] font-bold py-1.5 px-1 rounded-lg">
             ✏️ 改單名
           </button>
           <button onclick="openImportModal()" class="bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold py-1.5 px-1 rounded-lg">
             📄 匯入CSV
           </button>
           <button onclick="deleteCurrentOrder()" class="bg-rose-950/90 hover:bg-rose-900 text-rose-200 border border-rose-700/60 text-[11px] font-bold py-1.5 px-1 rounded-lg">
-            🗑️ 刪除
+            🗑️ 刪單
           </button>
         </div>
       </div>
@@ -98,9 +100,10 @@
 
   <main class="max-w-xl mx-auto px-3 mt-2.5 space-y-2.5">
 
-    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3 space-y-2">
+    <!-- Scanner & autocomplete manual input -->
+    <section id="scannerSection" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3 space-y-2">
       <div id="scanStatusBanner" class="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-center text-xs text-slate-600">
-        🎯 瞄準條碼、手動輸入關鍵字挑選，或操作下方清單數量
+        🎯 瞄準條碼、條碼槍輸入，或打字搜尋品名/料號
       </div>
 
       <div class="relative">
@@ -109,11 +112,11 @@
             id="barcodeInput"
             type="text"
             autocomplete="off"
-            placeholder="輸入品名或條碼顯示相關選項，或按 Enter..."
+            placeholder="掃描條碼或輸入品名/料號關鍵字..."
             class="flex-1 border border-slate-300 rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500"
-            oninput="renderAutocompleteOptions()"
-            onfocus="renderAutocompleteOptions()"
-            onkeydown="handleBarcodeInputKeydown(event)"
+            oninput="handleBarcodeInputTyping()"
+            onfocus="handleBarcodeInputTyping()"
+            onkeydown="if(event.key==='Enter'){ event.preventDefault(); handleManualScan(); }"
           />
           <button onclick="handleManualScan()" class="bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold px-3.5 py-1.5 rounded-xl shrink-0">
             確認
@@ -122,7 +125,9 @@
             ↩️ 復原
           </button>
         </div>
-        <div id="autocompleteDropdown" class="hidden absolute left-0 right-0 mt-1 bg-white border border-slate-300 rounded-xl shadow-lg z-30 max-h-52 overflow-y-auto divide-y divide-slate-100"></div>
+
+        <!-- Autocomplete dropdown -->
+        <div id="barcodeSuggestionsBox" class="hidden absolute left-0 right-0 top-full mt-1 bg-white border border-slate-300 rounded-xl shadow-lg z-30 max-h-52 overflow-y-auto divide-y divide-slate-100"></div>
       </div>
 
       <button id="cameraToggleBtn" onclick="toggleCameraScanner()" class="w-full bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold py-2 rounded-xl shadow-sm flex items-center justify-center gap-1.5 text-xs">
@@ -153,13 +158,14 @@
       </div>
     </section>
 
+    <!-- Main list section -->
     <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3">
-      <div class="flex items-center justify-between mb-1.5">
+      <div class="flex items-center justify-between mb-1.5 gap-2">
         <h2 id="listTitle" class="font-bold text-xs text-slate-800 truncate">核對清單</h2>
         <span id="progressText" class="text-xs font-bold text-emerald-600 shrink-0">0 / 0 件 (0%)</span>
       </div>
 
-      <div class="w-full bg-slate-200 h-2 rounded-full overflow-hidden mb-2">
+      <div id="progressBarWrap" class="w-full bg-slate-200 h-2 rounded-full overflow-hidden mb-2">
         <div id="progressBar" class="bg-emerald-500 h-full transition-all duration-300" style="width: 0%"></div>
       </div>
 
@@ -169,7 +175,10 @@
           <button onclick="setFilter('pending')" id="filterPending" class="text-[11px] font-bold px-2 py-1 rounded-lg bg-slate-100 text-slate-600">未完成</button>
           <button onclick="setFilter('done')" id="filterDone" class="text-[11px] font-bold px-2 py-1 rounded-lg bg-slate-100 text-slate-600">已完成</button>
         </div>
-        <div class="flex items-center gap-1">
+        <div id="inventorySearchWrap" class="hidden flex-1 min-w-[140px]">
+          <input id="inventorySearchInput" type="text" oninput="renderAll()" placeholder="搜尋庫存品名或條碼..." class="w-full border border-slate-300 rounded-lg px-2.5 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div class="flex items-center gap-1 ml-auto">
           <button id="pickStockBtn" onclick="openStockPickModal()" class="hidden text-[11px] font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 px-2 py-1 rounded-lg">
             📦 從庫存挑選
           </button>
@@ -182,108 +191,105 @@
       <div id="itemList" class="mt-2.5 space-y-1.5"></div>
     </section>
 
+    <!-- Report & Export -->
     <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3 space-y-2">
       <h3 class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">回報與報表輸出</h3>
       <div class="grid grid-cols-2 gap-1.5">
         <button onclick="copyLineReport(false)" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold py-2 px-2.5 rounded-xl">
-          📋 複製本單 LINE 回報
+          📋 複製目前 LINE 回報
         </button>
         <button onclick="copyLineReport(true)" class="bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold py-2 px-2.5 rounded-xl">
-          📑 複製全部單號總回報
+          📑 複製本公司出貨總表
         </button>
         <button onclick="exportCSV(false)" class="bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-bold py-2 px-2.5 rounded-xl">
-          ⬇️ 匯出本單 CSV
+          ⬇️ 匯出目前 CSV
         </button>
-        <button onclick="exportCSV(true)" class="bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-bold py-2 px-2 rounded-xl">
-          ⬇️ 匯出全部單號 CSV
+        <button onclick="exportCSV(true)" class="bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-bold py-2 px-2.5 rounded-xl">
+          ⬇️ 匯出本公司出貨 CSV
         </button>
       </div>
     </section>
 
   </main>
 
+  <!-- Transfer Modal (A公司 <-> B公司) -->
   <div id="transferModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-4 space-y-3 shadow-xl">
       <div class="flex items-center justify-between">
-        <h3 class="font-bold text-sm text-slate-800">🔄 兩間公司庫存調撥</h3>
+        <h3 class="font-bold text-sm text-slate-800">🔄 公司間庫存調撥</h3>
         <button onclick="closeTransferModal()" class="text-slate-400 hover:text-slate-600 text-lg font-bold">✕</button>
       </div>
 
-      <div class="grid grid-cols-2 gap-2 text-xs">
+      <div class="grid grid-cols-2 gap-2">
         <div>
-          <label class="block font-bold text-slate-700 mb-1">調出公司</label>
-          <select id="transferFromCompany" onchange="refreshTransferStockHint()" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 font-bold bg-white">
-            <option value="A">A公司</option>
-            <option value="B">B公司</option>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">調出公司（扣減庫存）</label>
+          <select id="transferFromSelect" onchange="updateTransferDirection('from')" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-bold bg-slate-50">
+            <option value="A">🏢 A公司</option>
+            <option value="B">🏢 B公司</option>
           </select>
         </div>
         <div>
-          <label class="block font-bold text-slate-700 mb-1">調入公司</label>
-          <select id="transferToCompany" onchange="refreshTransferStockHint()" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 font-bold bg-white">
-            <option value="B">B公司</option>
-            <option value="A">A公司</option>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">調入公司（增加庫存）</label>
+          <select id="transferToSelect" onchange="updateTransferDirection('to')" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-bold bg-slate-50">
+            <option value="B">🏢 B公司</option>
+            <option value="A">🏢 A公司</option>
           </select>
         </div>
       </div>
 
-      <div class="space-y-1">
-        <label class="block text-xs font-bold text-slate-700">選擇調撥品項</label>
-        <select id="transferItemSelect" onchange="refreshTransferStockHint()" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-semibold bg-white"></select>
-        <div id="transferStockHint" class="text-[11px] font-mono text-slate-500 bg-slate-100 rounded-lg px-2.5 py-1.5"></div>
+      <div>
+        <label class="block text-[11px] font-bold text-slate-600 mb-1">選擇調撥品項（僅顯示有庫存品項）</label>
+        <select id="transferItemSelect" onchange="onTransferItemChange()" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-semibold bg-white"></select>
       </div>
 
-      <div class="space-y-1">
-        <label class="block text-xs font-bold text-slate-700">調撥件數</label>
-        <input
-          id="transferQtyInput"
-          type="number"
-          min="1"
-          step="1"
-          value="1"
-          class="w-full border-2 border-slate-800 rounded-xl px-3 py-2 text-sm font-extrabold text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500"
-          onkeydown="if(event.key==='Enter'){ event.preventDefault(); executeStockTransfer(); }"
-        />
+      <div>
+        <div class="flex items-center justify-between mb-1">
+          <label class="text-[11px] font-bold text-slate-600">調撥數量</label>
+          <span id="transferAvailHint" class="text-[11px] font-bold text-indigo-600">可調撥上限：0 件</span>
+        </div>
+        <input id="transferQtyInput" type="number" min="1" value="1" class="w-full border-2 border-slate-800 rounded-xl px-3 py-2 text-sm font-extrabold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
       </div>
 
       <div class="flex justify-end gap-2 pt-1">
         <button onclick="closeTransferModal()" class="px-3.5 py-1.5 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl">取消</button>
-        <button onclick="executeStockTransfer()" class="px-4 py-1.5 text-xs font-bold text-white bg-sky-600 hover:bg-sky-700 rounded-xl">確認調撥</button>
+        <button onclick="confirmStockTransfer()" class="px-4 py-1.5 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl">確認調撥</button>
       </div>
     </div>
   </div>
 
-  <div id="stockQtyModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
+  <!-- Inventory / Inbound Direct Qty Modal -->
+  <div id="inboundQtyModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-4 space-y-3 shadow-xl">
       <div class="flex items-center justify-between">
-        <h3 class="font-bold text-sm text-slate-800">📦 設定庫存數量</h3>
-        <button onclick="closeStockQtyModal()" class="text-slate-400 hover:text-slate-600 text-lg font-bold">✕</button>
+        <h3 id="qtyModalTitle" class="font-bold text-sm text-slate-800">📦 設定庫存數量</h3>
+        <button onclick="closeInboundQtyModal()" class="text-slate-400 hover:text-slate-600 text-lg font-bold">✕</button>
       </div>
 
       <div class="bg-slate-100 rounded-xl px-3 py-2 text-xs text-slate-700 space-y-0.5">
-        <div id="stockQtyCompanyLabel" class="text-[11px] font-bold text-sky-700"></div>
-        <div id="stockQtyItemName" class="font-bold text-slate-900 truncate"></div>
-        <div class="font-mono text-[11px] text-slate-500">條碼：<span id="stockQtyBarcodeLabel"></span></div>
+        <div id="inboundQtyItemName" class="font-bold text-slate-900 truncate"></div>
+        <div class="font-mono text-[11px] text-slate-500">條碼：<span id="inboundQtyBarcodeLabel"></span></div>
       </div>
 
       <div class="space-y-1">
-        <label class="block text-xs font-bold text-slate-700">直接輸入現存件數（0 以上整數）</label>
+        <label id="qtyModalInputLabel" class="block text-xs font-bold text-slate-700">直接輸入現存件數（0 以上整數）</label>
         <input
-          id="stockQtyInput"
+          id="inboundQtyInput"
           type="number"
           min="0"
           step="1"
           class="w-full border-2 border-slate-800 rounded-xl px-3 py-2 text-sm font-extrabold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
-          onkeydown="if(event.key==='Enter'){ event.preventDefault(); saveStockQty(); }"
+          onkeydown="if(event.key==='Enter'){ event.preventDefault(); saveInboundQty(); }"
         />
       </div>
 
       <div class="flex justify-end gap-2 pt-1">
-        <button onclick="closeStockQtyModal()" class="px-3.5 py-1.5 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl">取消</button>
-        <button onclick="saveStockQty()" class="px-4 py-1.5 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl">儲存數量</button>
+        <button onclick="closeInboundQtyModal()" class="px-3.5 py-1.5 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl">取消</button>
+        <button onclick="saveInboundQty()" class="px-4 py-1.5 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl">儲存數量</button>
       </div>
     </div>
   </div>
 
+  <!-- Model Name Modal (Inbound & Inventory only, disabled in Outbound) -->
   <div id="modelNameModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-4 space-y-3 shadow-xl">
       <div class="flex items-center justify-between">
@@ -313,10 +319,11 @@
     </div>
   </div>
 
+  <!-- Pick from company stock modal -->
   <div id="stockPickModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-lg w-full p-4 space-y-3 shadow-xl max-h-[85vh] flex flex-col">
       <div class="flex items-center justify-between">
-        <h3 class="font-bold text-sm text-slate-800">📦 從本公司庫存挑選要出貨的品項</h3>
+        <h3 id="stockPickTitle" class="font-bold text-sm text-slate-800">📦 從本公司庫存挑選要出貨的品項</h3>
         <button onclick="closeStockPickModal()" class="text-slate-400 hover:text-slate-600 text-lg font-bold">✕</button>
       </div>
       <p class="text-xs text-slate-600">
@@ -330,6 +337,7 @@
     </div>
   </div>
 
+  <!-- Import CSV Modal -->
   <div id="importModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-lg w-full p-4 space-y-3 shadow-xl">
       <div class="flex items-center justify-between">
@@ -348,7 +356,7 @@
         <button onclick="downloadSampleCSV()" class="text-xs text-blue-600 underline shrink-0">下載範例 CSV</button>
       </div>
 
-      <textarea id="importTextarea" rows="5" placeholder="範例 1（加入目前單號）：&#10;4710001234567, 嵌入式洗碗機, 2&#10;&#10;範例 2（4欄自動分單）：&#10;單號A-01, 4710001234567, 嵌入式洗碗機, 2" class="w-full border border-slate-300 rounded-xl p-2.5 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+      <textarea id="importTextarea" rows="5" placeholder="範例 1：&#10;4710001234567, 嵌入式洗碗機, 2&#10;&#10;範例 2（4欄自動分單）：&#10;單號A-01, 4710001234567, 嵌入式洗碗機, 2" class="w-full border border-slate-300 rounded-xl p-2.5 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
 
       <div class="flex justify-end gap-2 pt-1">
         <button onclick="closeImportModal()" class="px-3.5 py-1.5 text-xs font-bold text-slate-600 bg-slate-100 rounded-xl">取消</button>
@@ -357,6 +365,7 @@
     </div>
   </div>
 
+  <!-- Backup / Restore Modal -->
   <div id="backupModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-4 space-y-3 shadow-xl">
       <div class="flex items-center justify-between">
@@ -365,7 +374,7 @@
       </div>
 
       <p class="text-xs text-slate-600 leading-relaxed">
-        更新程式前建議先「下載完整備份檔」，更新完成後再匯入該檔案，即可完整保留兩間公司的出貨單、進貨紀錄與庫存。
+        更新程式前建議先「下載完整備份檔」，更新完成後再匯入該檔案，即可完整保留 A公司、B公司 所有出貨單、進貨紀錄與庫存。
       </p>
 
       <button onclick="downloadJSONBackup()" class="w-full bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs py-2.5 rounded-xl shadow-sm">
@@ -374,390 +383,7 @@
 
       <div class="border-t border-slate-200 pt-2.5 space-y-2">
         <label class="block text-xs font-bold text-slate-700">從備份檔還原：</label>
-        <input type="file" id="jsonRestoreInput" accept=".json" class="w-full text-xs text-slate-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs font-bold file:bg-slate-800 file:text-white" />
-        <div class="grid grid-cols-2 gap-2 pt-1">
-          <button onclick="restoreJSONBackup('merge')" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold py-2 rounded-xl">
-            合併還原 (保留現有)
-          </button>
-          <button onclick="restoreJSONBackup('replace')" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold py-2 rounded-xl">
-            完全覆蓋還原
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <script></script>
-  <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
-  <style>
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans TC", sans-serif;
-      background-color: #f1f5f9;
-      -webkit-tap-highlight-color: transparent;
-    }
-    #reader video {
-      border-radius: 0.5rem;
-      object-fit: cover;
-      max-height: 190px;
-    }
-    #reader {
-      max-height: 190px;
-      overflow: hidden;
-    }
-  </style>
-</head>
-<body class="text-slate-800 pb-6">
-
-  <header class="bg-slate-900 text-white px-3 pt-3 pb-3.5 rounded-b-2xl shadow">
-    <div class="max-w-xl mx-auto space-y-2">
-      <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-700">
-        <div class="flex items-center gap-1.5 flex-wrap">
-          <h1 class="text-base font-bold tracking-wide">倉庫進出貨系統</h1>
-          <span class="text-[11px] font-mono bg-emerald-600/30 text-emerald-300 border border-emerald-500/40 px-2 py-0.5 rounded-full">v2.0.0</span>
-        </div>
-        <div class="flex items-center gap-1.5 shrink-0">
-          <button onclick="openTransferModal()" class="text-[11px] bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold px-2.5 py-1 rounded-full">
-            🔄 庫存調撥
-          </button>
-          <button onclick="openBackupModal()" class="text-[11px] bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold px-2.5 py-1 rounded-full">
-            💾 備份/還原
-          </button>
-          <button id="soundToggleBtn" onclick="toggleSound()" class="text-[11px] bg-slate-800 hover:bg-slate-700 border border-slate-600 px-2 py-1 rounded-full">
-            <span id="soundIcon">🔊</span> <span id="soundText">音效開</span>
-          </button>
-        </div>
-      </div>
-
-      <div class="bg-slate-800/95 border border-slate-700 rounded-xl px-2.5 py-1.5 flex items-center justify-between gap-2">
-        <span class="text-[11px] font-bold text-slate-300 shrink-0">🏢 目前公司：</span>
-        <div class="grid grid-cols-2 gap-1.5 flex-1">
-          <button id="companyBtnA" onclick="switchCompany('A')" class="py-1 px-2 text-xs font-bold rounded-lg bg-sky-600 text-white shadow transition truncate">
-            A公司
-          </button>
-          <button id="companyBtnB" onclick="switchCompany('B')" class="py-1 px-2 text-xs font-bold rounded-lg bg-slate-900 text-slate-300 hover:text-white border border-slate-700 transition truncate">
-            B公司
-          </button>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-3 gap-1.5 bg-slate-800 p-1 rounded-xl border border-slate-700">
-        <button id="tabOutbound" onclick="switchMode('outbound')" class="py-1.5 text-xs font-bold rounded-lg bg-emerald-600 text-white shadow transition">
-          🚚 出貨核對
-        </button>
-        <button id="tabInbound" onclick="switchMode('inbound')" class="py-1.5 text-xs font-bold rounded-lg text-slate-300 hover:text-white transition">
-          📥 進貨登記
-        </button>
-        <button id="tabStock" onclick="switchMode('stock')" class="py-1.5 text-xs font-bold rounded-lg text-slate-300 hover:text-white transition">
-          📦 庫存總覽
-        </button>
-      </div>
-
-      <div id="orderSelectorBox" class="bg-slate-800/90 border border-slate-700 rounded-xl p-2 space-y-1.5">
-        <div class="flex items-center justify-between text-[11px] text-slate-400">
-          <span>📋 出貨單 / 案場</span>
-          <span id="orderCountLabel">共 0 張單據</span>
-        </div>
-        <select id="orderSelect" onchange="changeCurrentOrder(this.value)" class="w-full bg-slate-900 text-white text-xs font-semibold border border-emerald-500/60 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
-          <option value="">（尚無出貨單，請新增或匯入）</option>
-        </select>
-
-        <div class="grid grid-cols-4 gap-1">
-          <button onclick="createNewOrderPrompt()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold py-1.5 px-1 rounded-lg">
-            ➕ 新增單號
-          </button>
-          <button onclick="renameCurrentOrderPrompt()" class="bg-slate-700 hover:bg-slate-600 text-white text-[11px] font-bold py-1.5 px-1 rounded-lg">
-            ✏️ 改單名
-          </button>
-          <button onclick="openImportModal()" class="bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold py-1.5 px-1 rounded-lg">
-            📄 匯入CSV
-          </button>
-          <button onclick="deleteCurrentOrder()" class="bg-rose-950/90 hover:bg-rose-900 text-rose-200 border border-rose-700/60 text-[11px] font-bold py-1.5 px-1 rounded-lg">
-            🗑️ 刪除
-          </button>
-        </div>
-      </div>
-    </div>
-  </header>
-
-  <main class="max-w-xl mx-auto px-3 mt-2.5 space-y-2.5">
-
-    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3 space-y-2">
-      <div id="scanStatusBanner" class="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-center text-xs text-slate-600">
-        🎯 瞄準條碼、手動輸入關鍵字挑選，或操作下方清單數量
-      </div>
-
-      <div class="relative">
-        <div class="flex gap-1.5">
-          <input
-            id="barcodeInput"
-            type="text"
-            autocomplete="off"
-            placeholder="輸入品名或條碼顯示相關選項，或按 Enter..."
-            class="flex-1 border border-slate-300 rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500"
-            oninput="renderAutocompleteOptions()"
-            onfocus="renderAutocompleteOptions()"
-            onkeydown="handleBarcodeInputKeydown(event)"
-          />
-          <button onclick="handleManualScan()" class="bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold px-3.5 py-1.5 rounded-xl shrink-0">
-            確認
-          </button>
-          <button id="undoBtn" onclick="undoLastAction()" disabled class="text-xs bg-slate-100 disabled:opacity-40 hover:bg-slate-200 text-slate-700 font-semibold px-2.5 py-1.5 rounded-xl border border-slate-300 shrink-0">
-            ↩️ 復原
-          </button>
-        </div>
-        <div id="autocompleteDropdown" class="hidden absolute left-0 right-0 mt-1 bg-white border border-slate-300 rounded-xl shadow-lg z-30 max-h-52 overflow-y-auto divide-y divide-slate-100"></div>
-      </div>
-
-      <button id="cameraToggleBtn" onclick="toggleCameraScanner()" class="w-full bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold py-2 rounded-xl shadow-sm flex items-center justify-center gap-1.5 text-xs">
-        <span>📷</span> <span id="cameraBtnText">開啟手機鏡頭掃描</span>
-      </button>
-
-      <div id="cameraContainer" class="hidden space-y-1.5">
-        <div class="relative w-full overflow-hidden rounded-xl border border-slate-300 bg-slate-950">
-          <div id="reader" class="w-full"></div>
-          <div class="pointer-events-none absolute inset-x-2 top-2 flex justify-center">
-            <div id="liveBarcodeOverlay" class="bg-slate-950/90 text-amber-300 border border-amber-400/60 text-[11px] font-mono font-bold px-2.5 py-1 rounded-full shadow truncate max-w-full">
-              鏡頭偵測中：尚未鎖定條碼
-            </div>
-          </div>
-        </div>
-
-        <div id="pendingScanConfirmBox" class="hidden rounded-xl p-2 border space-y-1.5">
-          <div id="pendingScanSummary" class="text-xs font-bold leading-snug"></div>
-          <div class="grid grid-cols-2 gap-1.5">
-            <button id="confirmScanBtn" onclick="confirmPendingScan()" class="bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:text-slate-500 text-white text-xs font-bold py-2 px-2 rounded-lg">
-              ✅ 確認登記
-            </button>
-            <button onclick="clearPendingScan()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold py-2 px-2 rounded-lg">
-              ✕ 清除重掃
-            </button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3">
-      <div class="flex items-center justify-between mb-1.5">
-        <h2 id="listTitle" class="font-bold text-xs text-slate-800 truncate">核對清單</h2>
-        <span id="progressText" class="text-xs font-bold text-emerald-600 shrink-0">0 / 0 件 (0%)</span>
-      </div>
-
-      <div class="w-full bg-slate-200 h-2 rounded-full overflow-hidden mb-2">
-        <div id="progressBar" class="bg-emerald-500 h-full transition-all duration-300" style="width: 0%"></div>
-      </div>
-
-      <div class="flex items-center justify-between gap-1.5 flex-wrap">
-        <div id="filterGroup" class="flex gap-1">
-          <button onclick="setFilter('all')" id="filterAll" class="text-[11px] font-bold px-2 py-1 rounded-lg bg-slate-800 text-white">全部</button>
-          <button onclick="setFilter('pending')" id="filterPending" class="text-[11px] font-bold px-2 py-1 rounded-lg bg-slate-100 text-slate-600">未完成</button>
-          <button onclick="setFilter('done')" id="filterDone" class="text-[11px] font-bold px-2 py-1 rounded-lg bg-slate-100 text-slate-600">已完成</button>
-        </div>
-        <div class="flex items-center gap-1">
-          <button id="pickStockBtn" onclick="openStockPickModal()" class="hidden text-[11px] font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 px-2 py-1 rounded-lg">
-            📦 從庫存挑選
-          </button>
-          <button id="addItemBtn" onclick="addSingleItemPrompt()" class="text-[11px] font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2 py-1 rounded-lg">
-            + 新增料號
-          </button>
-        </div>
-      </div>
-
-      <div id="itemList" class="mt-2.5 space-y-1.5"></div>
-    </section>
-
-    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3 space-y-2">
-      <h3 class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">回報與報表輸出</h3>
-      <div class="grid grid-cols-2 gap-1.5">
-        <button onclick="copyLineReport(false)" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold py-2 px-2.5 rounded-xl">
-          📋 複製本單 LINE 回報
-        </button>
-        <button onclick="copyLineReport(true)" class="bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold py-2 px-2.5 rounded-xl">
-          📑 複製全部單號總回報
-        </button>
-        <button onclick="exportCSV(false)" class="bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-bold py-2 px-2.5 rounded-xl">
-          ⬇️ 匯出本單 CSV
-        </button>
-        <button onclick="exportCSV(true)" class="bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-bold py-2 px-2 rounded-xl">
-          ⬇️ 匯出全部單號 CSV
-        </button>
-      </div>
-    </section>
-
-  </main>
-
-  <div id="transferModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-4 space-y-3 shadow-xl">
-      <div class="flex items-center justify-between">
-        <h3 class="font-bold text-sm text-slate-800">🔄 兩間公司庫存調撥</h3>
-        <button onclick="closeTransferModal()" class="text-slate-400 hover:text-slate-600 text-lg font-bold">✕</button>
-      </div>
-
-      <div class="grid grid-cols-2 gap-2 text-xs">
-        <div>
-          <label class="block font-bold text-slate-700 mb-1">調出公司</label>
-          <select id="transferFromCompany" onchange="refreshTransferStockHint()" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 font-bold bg-white">
-            <option value="A">A公司</option>
-            <option value="B">B公司</option>
-          </select>
-        </div>
-        <div>
-          <label class="block font-bold text-slate-700 mb-1">調入公司</label>
-          <select id="transferToCompany" onchange="refreshTransferStockHint()" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 font-bold bg-white">
-            <option value="B">B公司</option>
-            <option value="A">A公司</option>
-          </select>
-        </div>
-      </div>
-
-      <div class="space-y-1">
-        <label class="block text-xs font-bold text-slate-700">選擇調撥品項</label>
-        <select id="transferItemSelect" onchange="refreshTransferStockHint()" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-semibold bg-white"></select>
-        <div id="transferStockHint" class="text-[11px] font-mono text-slate-500 bg-slate-100 rounded-lg px-2.5 py-1.5"></div>
-      </div>
-
-      <div class="space-y-1">
-        <label class="block text-xs font-bold text-slate-700">調撥件數</label>
-        <input
-          id="transferQtyInput"
-          type="number"
-          min="1"
-          step="1"
-          value="1"
-          class="w-full border-2 border-slate-800 rounded-xl px-3 py-2 text-sm font-extrabold text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500"
-          onkeydown="if(event.key==='Enter'){ event.preventDefault(); executeStockTransfer(); }"
-        />
-      </div>
-
-      <div class="flex justify-end gap-2 pt-1">
-        <button onclick="closeTransferModal()" class="px-3.5 py-1.5 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl">取消</button>
-        <button onclick="executeStockTransfer()" class="px-4 py-1.5 text-xs font-bold text-white bg-sky-600 hover:bg-sky-700 rounded-xl">確認調撥</button>
-      </div>
-    </div>
-  </div>
-
-  <div id="stockQtyModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-4 space-y-3 shadow-xl">
-      <div class="flex items-center justify-between">
-        <h3 class="font-bold text-sm text-slate-800">📦 設定庫存數量</h3>
-        <button onclick="closeStockQtyModal()" class="text-slate-400 hover:text-slate-600 text-lg font-bold">✕</button>
-      </div>
-
-      <div class="bg-slate-100 rounded-xl px-3 py-2 text-xs text-slate-700 space-y-0.5">
-        <div id="stockQtyCompanyLabel" class="text-[11px] font-bold text-sky-700"></div>
-        <div id="stockQtyItemName" class="font-bold text-slate-900 truncate"></div>
-        <div class="font-mono text-[11px] text-slate-500">條碼：<span id="stockQtyBarcodeLabel"></span></div>
-      </div>
-
-      <div class="space-y-1">
-        <label class="block text-xs font-bold text-slate-700">直接輸入現存件數（0 以上整數）</label>
-        <input
-          id="stockQtyInput"
-          type="number"
-          min="0"
-          step="1"
-          class="w-full border-2 border-slate-800 rounded-xl px-3 py-2 text-sm font-extrabold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
-          onkeydown="if(event.key==='Enter'){ event.preventDefault(); saveStockQty(); }"
-        />
-      </div>
-
-      <div class="flex justify-end gap-2 pt-1">
-        <button onclick="closeStockQtyModal()" class="px-3.5 py-1.5 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl">取消</button>
-        <button onclick="saveStockQty()" class="px-4 py-1.5 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl">儲存數量</button>
-      </div>
-    </div>
-  </div>
-
-  <div id="modelNameModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-4 space-y-3 shadow-xl">
-      <div class="flex items-center justify-between">
-        <h3 class="font-bold text-sm text-slate-800">✏️ 設定機器型號名稱</h3>
-        <button onclick="closeModelNameModal()" class="text-slate-400 hover:text-slate-600 text-lg font-bold">✕</button>
-      </div>
-
-      <div class="bg-slate-100 rounded-xl px-3 py-2 text-xs font-mono text-slate-700">
-        條碼：<span id="modelNameBarcodeLabel" class="font-bold"></span>
-      </div>
-
-      <div class="space-y-1">
-        <label class="block text-xs font-bold text-slate-700">機器品牌與型號 *</label>
-        <input
-          id="modelNameInput"
-          type="text"
-          placeholder="例如：BOSCH 洗碗機 SMS6ZCI08E"
-          class="w-full border-2 border-slate-800 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-          onkeydown="if(event.key==='Enter'){ event.preventDefault(); saveModelName(); }"
-        />
-      </div>
-
-      <div class="flex justify-end gap-2 pt-1">
-        <button onclick="closeModelNameModal()" class="px-3.5 py-1.5 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl">取消</button>
-        <button onclick="saveModelName()" class="px-4 py-1.5 text-xs font-bold text-white bg-slate-900 hover:bg-slate-800 rounded-xl">儲存型號</button>
-      </div>
-    </div>
-  </div>
-
-  <div id="stockPickModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-lg w-full p-4 space-y-3 shadow-xl max-h-[85vh] flex flex-col">
-      <div class="flex items-center justify-between">
-        <h3 class="font-bold text-sm text-slate-800">📦 從本公司庫存挑選要出貨的品項</h3>
-        <button onclick="closeStockPickModal()" class="text-slate-400 hover:text-slate-600 text-lg font-bold">✕</button>
-      </div>
-      <p class="text-xs text-slate-600">
-        勾選並設定出貨數量（不得超過可用庫存量）：
-      </p>
-      <div id="stockPickList" class="overflow-y-auto space-y-2 flex-1 pr-1"></div>
-      <div class="flex justify-end gap-2 pt-2 border-t border-slate-200">
-        <button onclick="closeStockPickModal()" class="px-3.5 py-1.5 text-xs font-bold text-slate-600 bg-slate-100 rounded-xl">取消</button>
-        <button onclick="confirmStockPick()" class="px-3.5 py-1.5 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl">加入出貨單</button>
-      </div>
-    </div>
-  </div>
-
-  <div id="importModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-lg w-full p-4 space-y-3 shadow-xl">
-      <div class="flex items-center justify-between">
-        <h3 class="font-bold text-sm text-slate-800">📄 批次匯入清單 / CSV</h3>
-        <button onclick="closeImportModal()" class="text-slate-400 hover:text-slate-600 text-lg font-bold">✕</button>
-      </div>
-
-      <p class="text-xs text-slate-600 leading-relaxed">
-        支援兩種格式（逗號或 Tab 分隔皆可）：<br/>
-        1. <b>3 欄（匯入目前單號或庫存）</b>：<code>條碼, 品名/機型, 數量</code><br/>
-        2. <b>4 欄（自動按單號分組建單）</b>：<code>單號名稱, 條碼, 品名/機型, 數量</code>
-      </p>
-
-      <div class="flex items-center justify-between gap-2">
-        <input type="file" id="csvFileInput" accept=".csv,.txt" onchange="handleCSVFileUpload(event)" class="text-xs text-slate-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100" />
-        <button onclick="downloadSampleCSV()" class="text-xs text-blue-600 underline shrink-0">下載範例 CSV</button>
-      </div>
-
-      <textarea id="importTextarea" rows="5" placeholder="範例 1（加入目前單號）：&#10;4710001234567, 嵌入式洗碗機, 2&#10;&#10;範例 2（4欄自動分單）：&#10;單號A-01, 4710001234567, 嵌入式洗碗機, 2" class="w-full border border-slate-300 rounded-xl p-2.5 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
-
-      <div class="flex justify-end gap-2 pt-1">
-        <button onclick="closeImportModal()" class="px-3.5 py-1.5 text-xs font-bold text-slate-600 bg-slate-100 rounded-xl">取消</button>
-        <button onclick="processImportText()" class="px-3.5 py-1.5 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl">確認匯入</button>
-      </div>
-    </div>
-  </div>
-
-  <div id="backupModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-4 space-y-3 shadow-xl">
-      <div class="flex items-center justify-between">
-        <h3 class="font-bold text-sm text-slate-800">💾 資料備份與還原 (JSON)</h3>
-        <button onclick="closeBackupModal()" class="text-slate-400 hover:text-slate-600 text-lg font-bold">✕</button>
-      </div>
-
-      <p class="text-xs text-slate-600 leading-relaxed">
-        更新程式前建議先「下載完整備份檔」，更新完成後再匯入該檔案，即可完整保留兩間公司的出貨單、進貨紀錄與庫存。
-      </p>
-
-      <button onclick="downloadJSONBackup()" class="w-full bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs py-2.5 rounded-xl shadow-sm">
-        ⬇️ 下載完整備份檔 (.json)
-      </button>
-
-      <div class="border-t border-slate-200 pt-2.5 space-y-2">
-        <label class="block text-xs font-bold text-slate-700">從備份檔還原：</label>
-        <input type="file" id="jsonRestoreInput" accept=".json" class="w-full text-xs text-slate-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs font-bold file:bg-slate-800 file:text-white" />
+        <input type="file" id="jsonRestoreInput" accept=".json" class="w-full text-xs text-slate-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-slate-800 file:text-white" />
         <div class="grid grid-cols-2 gap-2 pt-1">
           <button onclick="restoreJSONBackup('merge')" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold py-2 rounded-xl">
             合併還原 (保留現有)
@@ -775,15 +401,15 @@
     const STORAGE_KEY = "warehouse_scanner_data_v2";
     const LEGACY_STORAGE_KEY = "warehouse_scanner_data_v1";
 
-    function createEmptyCompanySpace() {
+    function createEmptyCompanyData() {
       return {
         currentOrderId: "",
         orders: {},
-        inbound: {
+        inboundLog: {
           items: [],
           history: []
         },
-        stock: {
+        inventory: {
           items: [],
           history: []
         }
@@ -791,11 +417,11 @@
     }
 
     let state = {
-      company: "A",
+      activeCompany: "A",
       mode: "outbound",
       companies: {
-        A: createEmptyCompanySpace(),
-        B: createEmptyCompanySpace()
+        A: createEmptyCompanyData(),
+        B: createEmptyCompanyData()
       },
       filter: "all",
       soundEnabled: true
@@ -804,76 +430,58 @@
     let html5QrCode = null;
     let isCameraRunning = false;
     let pendingScanCode = "";
-    let editingStockBarcode = "";
-    let editingModelBarcode = "";
 
-    function getCompanyName(compId) {
-      return compId === "B" ? "B公司" : "A公司";
-    }
-
-    function getCurrentCompanyData() {
-      if (!state.companies[state.company]) {
-        state.companies[state.company] = createEmptyCompanySpace();
+    function normalizeCompanyData(rawComp) {
+      const base = createEmptyCompanyData();
+      if (!rawComp || typeof rawComp !== "object") return base;
+      base.orders = rawComp.orders || {};
+      base.currentOrderId = rawComp.currentOrderId || Object.keys(base.orders)[0] || "";
+      if (rawComp.inboundLog) {
+        base.inboundLog = {
+          items: Array.isArray(rawComp.inboundLog.items) ? rawComp.inboundLog.items : [],
+          history: Array.isArray(rawComp.inboundLog.history) ? rawComp.inboundLog.history : []
+        };
       }
-      return state.companies[state.company];
+      if (rawComp.inventory) {
+        base.inventory = {
+          items: Array.isArray(rawComp.inventory.items) ? rawComp.inventory.items : [],
+          history: Array.isArray(rawComp.inventory.history) ? rawComp.inventory.history : []
+        };
+      } else if (rawComp.inbound && Array.isArray(rawComp.inbound.items)) {
+        // Migrate legacy v1 inbound into inventory
+        base.inventory.items = rawComp.inbound.items.map(it => ({
+          barcode: it.barcode,
+          name: it.name || it.barcode,
+          qty: Math.max(0, Number(it.scanned !== undefined ? it.scanned : (it.qty || 0)))
+        }));
+      }
+      return base;
     }
 
-    function migrateLegacyIfNeeded() {
+    function loadState() {
       try {
         const rawV2 = localStorage.getItem(STORAGE_KEY);
         if (rawV2) {
           const parsed = JSON.parse(rawV2);
-          state.company = parsed.company === "B" ? "B" : "A";
-          state.mode = ["outbound", "inbound", "stock"].includes(parsed.mode) ? parsed.mode : "outbound";
+          state.activeCompany = parsed.activeCompany === "B" ? "B" : "A";
+          state.mode = ["outbound", "inbound", "inventory"].includes(parsed.mode) ? parsed.mode : "outbound";
           state.soundEnabled = parsed.soundEnabled !== undefined ? parsed.soundEnabled : true;
-          ["A", "B"].forEach(cid => {
-            const c = (parsed.companies && parsed.companies[cid]) || {};
-            state.companies[cid] = {
-              currentOrderId: c.currentOrderId || "",
-              orders: c.orders || {},
-              inbound: {
-                items: (c.inbound && c.inbound.items) || [],
-                history: (c.inbound && c.inbound.history) || []
-              },
-              stock: {
-                items: (c.stock && c.stock.items) || [],
-                history: (c.stock && c.stock.history) || []
-              }
-            };
-          });
-          return;
-        }
-
-        const rawV1 = localStorage.getItem(LEGACY_STORAGE_KEY);
-        if (rawV1) {
-          const old = JSON.parse(rawV1);
-          const stockCopy = ((old.inbound && old.inbound.items) || []).map(it => ({
-            barcode: it.barcode,
-            name: it.name,
-            qty: Math.max(0, Number(it.scanned || it.target || 0))
-          }));
-          state.companies.A = {
-            currentOrderId: old.currentOrderId || "",
-            orders: old.orders || {},
-            inbound: {
-              items: (old.inbound && old.inbound.items) || [],
-              history: (old.inbound && old.inbound.history) || []
-            },
-            stock: {
-              items: stockCopy,
-              history: []
-            }
-          };
-          state.mode = old.mode === "inbound" ? "inbound" : "outbound";
-          state.soundEnabled = old.soundEnabled !== undefined ? old.soundEnabled : true;
+          state.companies.A = normalizeCompanyData(parsed.companies && parsed.companies.A);
+          state.companies.B = normalizeCompanyData(parsed.companies && parsed.companies.B);
+        } else {
+          // One-time migration from v1 single-company data into Company A
+          const rawV1 = localStorage.getItem(LEGACY_STORAGE_KEY);
+          if (rawV1) {
+            const parsedV1 = JSON.parse(rawV1);
+            state.mode = parsedV1.mode === "inbound" ? "inventory" : "outbound";
+            state.soundEnabled = parsedV1.soundEnabled !== undefined ? parsedV1.soundEnabled : true;
+            state.companies.A = normalizeCompanyData(parsedV1);
+            saveState();
+          }
         }
       } catch (e) {
         console.error("讀取本機資料失敗", e);
       }
-    }
-
-    function loadState() {
-      migrateLegacyIfNeeded();
       renderAll();
     }
 
@@ -881,7 +489,7 @@
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
           version: APP_VERSION,
-          company: state.company,
+          activeCompany: state.activeCompany,
           mode: state.mode,
           companies: state.companies,
           soundEnabled: state.soundEnabled
@@ -889,6 +497,18 @@
       } catch (e) {
         alert("儲存失敗，瀏覽器空間可能已滿，請先匯出備份！");
       }
+    }
+
+    function getCompanyData(compKey) {
+      const key = compKey || state.activeCompany;
+      if (!state.companies[key]) {
+        state.companies[key] = createEmptyCompanyData();
+      }
+      return state.companies[key];
+    }
+
+    function getCompanyLabel(compKey) {
+      return (compKey || state.activeCompany) === "B" ? "B公司" : "A公司";
     }
 
     function playBeep(type) {
@@ -930,21 +550,21 @@
       document.getElementById("soundText").textContent = state.soundEnabled ? "音效開" : "靜音";
     }
 
-    function switchCompany(compId) {
-      if (compId !== "A" && compId !== "B") return;
-      state.company = compId;
+    function switchCompany(compKey) {
+      if (compKey !== "A" && compKey !== "B") return;
+      state.activeCompany = compKey;
       pendingScanCode = "";
-      hideAutocomplete();
+      hideBarcodeSuggestions();
       updatePendingScanUI();
       saveState();
       renderAll();
-      setBanner("🏢 已切換至「" + getCompanyName(compId) + "」", "neutral");
+      setBanner("🏢 已切換至「" + getCompanyLabel(compKey) + "」", "neutral");
     }
 
     function switchMode(mode) {
       state.mode = mode;
       pendingScanCode = "";
-      hideAutocomplete();
+      hideBarcodeSuggestions();
       updatePendingScanUI();
       saveState();
       renderAll();
@@ -957,7 +577,7 @@
     }
 
     function createNewOrderPrompt() {
-      const comp = getCurrentCompanyData();
+      const comp = getCompanyData();
       const defaultName = formatDefaultOrderName();
       const name = prompt("請輸入新出貨單號或案場名稱（可保留預設日期時間或自訂）：", defaultName);
       if (name === null) return;
@@ -976,27 +596,27 @@
     }
 
     function renameCurrentOrderPrompt() {
-      const comp = getCurrentCompanyData();
+      const comp = getCompanyData();
       if (!comp.currentOrderId || !comp.orders[comp.currentOrderId]) {
-        alert("目前沒有可更改名稱的出貨單。");
+        alert("目前沒有可改名的出貨單，請先新增出貨單。");
         return;
       }
-      const ord = comp.orders[comp.currentOrderId];
-      const nextName = prompt("請輸入新的出貨單號或案場名稱：", ord.name);
-      if (nextName === null) return;
-      const clean = nextName.trim();
+      const order = comp.orders[comp.currentOrderId];
+      const newName = prompt("請輸入新的出貨單號或案場名稱：", order.name);
+      if (newName === null) return;
+      const clean = newName.trim();
       if (!clean) {
-        alert("出貨單名稱不可為空白。");
+        alert("單據名稱不可為空白！");
         return;
       }
-      ord.name = clean;
+      order.name = clean;
       saveState();
       renderAll();
-      setBanner("✏️ 已更新出貨單名稱為「" + clean + "」", "success");
+      setBanner("✏️ 已將出貨單改名為「" + clean + "」", "success");
     }
 
     function changeCurrentOrder(orderId) {
-      const comp = getCurrentCompanyData();
+      const comp = getCompanyData();
       comp.currentOrderId = orderId;
       pendingScanCode = "";
       updatePendingScanUI();
@@ -1005,7 +625,7 @@
     }
 
     function deleteCurrentOrder() {
-      const comp = getCurrentCompanyData();
+      const comp = getCompanyData();
       if (!comp.currentOrderId || !comp.orders[comp.currentOrderId]) {
         alert("目前沒有可刪除的出貨單。");
         return;
@@ -1020,12 +640,12 @@
     }
 
     function getActiveDataset() {
-      const comp = getCurrentCompanyData();
+      const comp = getCompanyData();
       if (state.mode === "inbound") {
-        return comp.inbound;
+        return comp.inboundLog;
       }
-      if (state.mode === "stock") {
-        return comp.stock;
+      if (state.mode === "inventory") {
+        return comp.inventory;
       }
       if (!comp.currentOrderId || !comp.orders[comp.currentOrderId]) {
         return null;
@@ -1033,312 +653,183 @@
       return comp.orders[comp.currentOrderId];
     }
 
-    function getCompanyStockItem(barcode, compId) {
-      const targetComp = state.companies[compId || state.company];
-      if (!targetComp || !targetComp.stock) return null;
-      return (targetComp.stock.items || []).find(i => i.barcode.toLowerCase() === String(barcode).toLowerCase()) || null;
+    function getStockItemByBarcode(code, compKey) {
+      const comp = getCompanyData(compKey);
+      return (comp.inventory.items || []).find(i => i.barcode.toLowerCase() === String(code).toLowerCase()) || null;
     }
 
-    function ensureCompanyStockItem(barcode, name, compId) {
-      const targetComp = state.companies[compId || state.company];
-      let st = getCompanyStockItem(barcode, compId);
-      if (!st) {
-        st = {
-          barcode: String(barcode),
-          name: (name && name.trim()) ? name.trim() : String(barcode),
-          qty: 0
-        };
-        targetComp.stock.items.push(st);
-      } else if (name && name.trim()) {
-        st.name = name.trim();
-      }
-      return st;
-    }
-
-    function getStockOnHandQty(barcode, compId) {
-      const st = getCompanyStockItem(barcode, compId);
+    function getStockOnHandQty(code, compKey) {
+      const st = getStockItemByBarcode(code, compKey);
       if (!st) return 0;
       return Math.max(0, Number(st.qty || 0));
     }
 
-    function getAvailableStockQty(barcode, compId) {
-      const cid = compId || state.company;
-      const targetComp = state.companies[cid];
-      if (!targetComp) return 0;
-      const onHand = getStockOnHandQty(barcode, cid);
+    function getAvailableStockQty(code, compKey) {
+      const comp = getCompanyData(compKey);
+      const st = getStockItemByBarcode(code, compKey);
+      if (!st) return 0;
+      const onHand = getStockOnHandQty(code, compKey);
       let reservedForUnshipped = 0;
-      Object.values(targetComp.orders || {}).forEach(ord => {
+      Object.values(comp.orders || {}).forEach(ord => {
         (ord.items || []).forEach(it => {
-          if (it.barcode.toLowerCase() === String(barcode).toLowerCase()) {
-            const remTarget = Math.max(0, Number(it.target || 0) - Number(it.scanned || 0));
-            reservedForUnshipped += remainingTargetCalc(remTarget);
+          if (it.barcode.toLowerCase() === String(code).toLowerCase()) {
+            const remainingTarget = Math.max(0, Number(it.target || 0) - Number(it.scanned || 0));
+            reservedForUnshipped += remainingTarget;
           }
         });
       });
       return Math.max(0, onHand - reservedForUnshipped);
     }
 
-    function remainingTargetCalc(v) {
-      return Math.max(0, Number(v || 0));
+    function addInventoryStock(code, qty, nameHint, compKey) {
+      if (qty <= 0) return;
+      const comp = getCompanyData(compKey);
+      let st = getStockItemByBarcode(code, compKey);
+      if (!st) {
+        st = {
+          barcode: code,
+          name: (nameHint && nameHint.trim()) ? nameHint.trim() : ("未命名機型 (" + code + ")"),
+          qty: qty
+        };
+        comp.inventory.items.push(st);
+      } else {
+        st.qty = Math.max(0, Number(st.qty || 0)) + qty;
+        if (nameHint && nameHint.trim() && (!st.name || st.name.startsWith("未命名機型"))) {
+          st.name = nameHint.trim();
+        }
+      }
     }
 
-    function addStockQty(barcode, delta, name, compId) {
-      const cid = compId || state.company;
-      const st = ensureCompanyStockItem(barcode, name, cid);
-      const current = Math.max(0, Number(st.qty || 0));
-      const next = Math.max(0, current + Number(delta || 0));
-      st.qty = next;
-      return next;
-    }
-
-    function deductStockQty(barcode, qty, compId) {
-      const cid = compId || state.company;
-      const st = getCompanyStockItem(barcode, cid);
+    function deductInventoryStock(code, qty, compKey) {
+      const st = getStockItemByBarcode(code, compKey);
       if (!st) return false;
-      const current = Math.max(0, Number(st.qty || 0));
+      const current = getStockOnHandQty(code, compKey);
       if (current < qty) return false;
       st.qty = current - qty;
       return true;
     }
 
-    function syncModelNameAcrossCompany(barcode, newName, compId) {
-      const cid = compId || state.company;
-      const targetComp = state.companies[cid];
-      if (!targetComp) return;
+    function syncBarcodeNameAcrossCompany(barcode, newName, compKey) {
+      const comp = getCompanyData(compKey);
       const lower = String(barcode).toLowerCase();
-      (targetComp.stock.items || []).forEach(i => {
-        if (i.barcode.toLowerCase() === lower) i.name = newName;
+      (comp.inventory.items || []).forEach(st => {
+        if (st.barcode.toLowerCase() === lower) st.name = newName;
       });
-      (targetComp.inbound.items || []).forEach(i => {
-        if (i.barcode.toLowerCase() === lower) i.name = newName;
+      (comp.inboundLog.items || []).forEach(ib => {
+        if (ib.barcode.toLowerCase() === lower) ib.name = newName;
       });
-      Object.values(targetComp.orders || {}).forEach(ord => {
+      Object.values(comp.orders || {}).forEach(ord => {
         (ord.items || []).forEach(it => {
           if (it.barcode.toLowerCase() === lower) it.name = newName;
         });
       });
     }
 
-    function getAllKnownItemsForCompany(compId) {
-      const cid = compId || state.company;
-      const targetComp = state.companies[cid];
-      const map = new Map();
-      (targetComp.stock.items || []).forEach(st => {
-        map.set(st.barcode.toLowerCase(), {
+    // Autocomplete suggestions for manual barcode/model input
+    function handleBarcodeInputTyping() {
+      const inputEl = document.getElementById("barcodeInput");
+      const box = document.getElementById("barcodeSuggestionsBox");
+      if (!inputEl || !box) return;
+      const query = inputEl.value.trim().toLowerCase();
+      if (!query) {
+        hideBarcodeSuggestions();
+        return;
+      }
+
+      const comp = getCompanyData();
+      const candidateMap = new Map();
+
+      (comp.inventory.items || []).forEach(st => {
+        candidateMap.set(st.barcode.toLowerCase(), {
           barcode: st.barcode,
           name: st.name || st.barcode,
-          stockQty: getStockOnHandQty(st.barcode, cid)
+          stockQty: getStockOnHandQty(st.barcode)
         });
       });
-      (targetComp.inbound.items || []).forEach(inb => {
-        const key = inb.barcode.toLowerCase();
-        if (!map.has(key)) {
-          map.set(key, {
-            barcode: inb.barcode,
-            name: inb.name || inb.barcode,
-            stockQty: getStockOnHandQty(inb.barcode, cid)
+
+      if (state.mode === "outbound") {
+        const order = getActiveDataset();
+        if (order && Array.isArray(order.items)) {
+          order.items.forEach(it => {
+            const key = it.barcode.toLowerCase();
+            if (!candidateMap.has(key)) {
+              candidateMap.set(key, {
+                barcode: it.barcode,
+                name: it.name || it.barcode,
+                stockQty: getStockOnHandQty(it.barcode)
+              });
+            }
           });
         }
-      });
-      if (state.mode === "outbound" && targetComp.orders[targetComp.currentOrderId]) {
-        (targetComp.orders[targetComp.currentOrderId].items || []).forEach(it => {
-          const key = it.barcode.toLowerCase();
-          if (!map.has(key)) {
-            map.set(key, {
-              barcode: it.barcode,
-              name: it.name || it.barcode,
-              stockQty: getStockOnHandQty(it.barcode, cid)
-            });
-          }
-        });
-      }
-      return Array.from(map.values());
-    }
-
-    function renderAutocompleteOptions() {
-      const input = document.getElementById("barcodeInput");
-      const dropdown = document.getElementById("autocompleteDropdown");
-      const q = (input.value || "").trim().toLowerCase();
-      if (!q) {
-        dropdown.classList.add("hidden");
-        dropdown.innerHTML = "";
-        return;
       }
 
-      const comp = getCurrentCompanyData();
-      const currentOrder = (state.mode === "outbound" && comp.orders[comp.currentOrderId]) ? comp.orders[comp.currentOrderId] : null;
-      const candidates = getAllKnownItemsForCompany(state.company).filter(item =>
-        item.barcode.toLowerCase().includes(q) || item.name.toLowerCase().includes(q)
+      const matches = Array.from(candidateMap.values()).filter(c =>
+        c.barcode.toLowerCase().includes(query) || c.name.toLowerCase().includes(query)
       ).slice(0, 8);
 
-      if (candidates.length === 0) {
-        dropdown.classList.add("hidden");
-        dropdown.innerHTML = "";
+      if (matches.length === 0) {
+        hideBarcodeSuggestions();
         return;
       }
 
-      dropdown.innerHTML = candidates.map(c => {
-        let extra = "庫存 " + c.stockQty + " 件";
-        if (state.mode === "outbound" && currentOrder) {
-          const ordItem = currentOrder.items.find(i => i.barcode.toLowerCase() === c.barcode.toLowerCase());
-          extra = ordItem
-            ? ("本單 " + ordItem.scanned + "/" + ordItem.target + " · 庫存剩 " + c.stockQty + " 件")
-            : ("不在本單 · 庫存剩 " + c.stockQty + " 件");
-        }
+      box.innerHTML = matches.map(m => {
+        const safeBarcode = m.barcode.replace(/'/g, "\'");
         return (
-          '<button type="button" onclick="selectAutocompleteItem('' + c.barcode.replace(/'/g, "\'") + '')" class="w-full text-left px-3 py-2 hover:bg-emerald-50 flex items-center justify-between gap-2">' +
+          '<button type="button" onclick="selectBarcodeSuggestion('' + safeBarcode + '')" class="w-full text-left px-3 py-2 hover:bg-emerald-50 flex items-center justify-between gap-2">' +
             '<div class="min-w-0">' +
-              '<div class="text-xs font-bold text-slate-800 truncate">' + c.name + '</div>' +
-              '<div class="text-[11px] font-mono text-slate-500 truncate">' + c.barcode + '</div>' +
+              '<p class="text-xs font-bold text-slate-800 truncate">' + m.name + '</p>' +
+              '<p class="text-[11px] font-mono text-slate-500 truncate">條碼: ' + m.barcode + '</p>' +
             '</div>' +
-            '<span class="text-[11px] font-bold text-emerald-700 shrink-0">' + extra + '</span>' +
+            '<span class="text-[11px] font-bold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-full shrink-0">庫存 ' + m.stockQty + '</span>' +
           '</button>'
         );
       }).join("");
-
-      dropdown.classList.remove("hidden");
+      box.classList.remove("hidden");
     }
 
-    function hideAutocomplete() {
-      const dropdown = document.getElementById("autocompleteDropdown");
-      if (dropdown) {
-        dropdown.classList.add("hidden");
+    function hideBarcodeSuggestions() {
+      const box = document.getElementById("barcodeSuggestionsBox");
+      if (box) {
+        box.classList.add("hidden");
+        box.innerHTML = "";
       }
     }
 
-    function selectAutocompleteItem(barcode) {
-      const input = document.getElementById("barcodeInput");
-      input.value = barcode;
-      hideAutocomplete();
+    function selectBarcodeSuggestion(barcode) {
+      const inputEl = document.getElementById("barcodeInput");
+      if (inputEl) {
+        inputEl.value = "";
+      }
+      hideBarcodeSuggestions();
       processBarcode(barcode, false);
     }
 
-    function handleBarcodeInputKeydown(event) {
-      if (event.key === "Escape") {
-        hideAutocomplete();
-        return;
-      }
-      if (event.key === "Enter") {
-        event.preventDefault();
-        hideAutocomplete();
-        handleManualScan();
-      }
-    }
-
     document.addEventListener("click", (e) => {
-      const inp = document.getElementById("barcodeInput");
-      const dd = document.getElementById("autocompleteDropdown");
-      if (inp && dd && !inp.contains(e.target) && !dd.contains(e.target)) {
-        hideAutocomplete();
+      const inputEl = document.getElementById("barcodeInput");
+      const box = document.getElementById("barcodeSuggestionsBox");
+      if (!inputEl || !box) return;
+      if (e.target !== inputEl && !box.contains(e.target)) {
+        hideBarcodeSuggestions();
       }
     });
 
-    function openTransferModal() {
-      const fromSel = document.getElementById("transferFromCompany");
-      const toSel = document.getElementById("transferToCompany");
-      fromSel.value = state.company;
-      toSel.value = state.company === "A" ? "B" : "A";
-      populateTransferItems();
-      document.getElementById("transferModal").classList.remove("hidden");
-    }
-
-    function closeTransferModal() {
-      document.getElementById("transferModal").classList.add("hidden");
-    }
-
-    function populateTransferItems() {
-      const fromCid = document.getElementById("transferFromCompany").value;
-      const toCid = document.getElementById("transferToCompany").value;
-      if (fromCid === toCid) {
-        document.getElementById("transferToCompany").value = fromCid === "A" ? "B" : "A";
-      }
-      const activeFrom = document.getElementById("transferFromCompany").value;
-      const items = (state.companies[activeFrom].stock.items || []);
-      const sel = document.getElementById("transferItemSelect");
-      if (items.length === 0) {
-        sel.innerHTML = '<option value="">（調出公司尚無庫存品項）</option>';
-      } else {
-        sel.innerHTML = items.map(it =>
-          '<option value="' + it.barcode + '">' + it.name + ' [' + it.barcode + ']（現存 ' + getStockOnHandQty(it.barcode, activeFrom) + ' 件）</option>'
-        ).join("");
-      }
-      document.getElementById("transferQtyInput").value = "1";
-      refreshTransferStockHint();
-    }
-
-    function refreshTransferStockHint() {
-      const fromCid = document.getElementById("transferFromCompany").value;
-      const toCid = document.getElementById("transferToCompany").value;
-      if (fromCid === toCid) {
-        populateTransferItems();
-        return;
-      }
-      const code = document.getElementById("transferItemSelect").value;
-      const hint = document.getElementById("transferStockHint");
-      if (!code) {
-        hint.textContent = getCompanyName(fromCid) + " 庫存：0 件 ｜ " + getCompanyName(toCid) + " 庫存：0 件";
-        return;
-      }
-      hint.textContent =
-        getCompanyName(fromCid) + " 現存：" + getStockOnHandQty(code, fromCid) + " 件" +
-        " ｜ " +
-        getCompanyName(toCid) + " 現存：" + getStockOnHandQty(code, toCid) + " 件";
-    }
-
-    function executeStockTransfer() {
-      const fromCid = document.getElementById("transferFromCompany").value;
-      const toCid = document.getElementById("transferToCompany").value;
-      const code = document.getElementById("transferItemSelect").value;
-      const qty = parseInt(document.getElementById("transferQtyInput").value, 10);
-
-      if (fromCid === toCid) {
-        alert("調出公司與調入公司不可相同！");
-        return;
-      }
-      if (!code) {
-        alert("請先選擇要調撥的品項！");
-        return;
-      }
-      if (Number.isNaN(qty) || qty <= 0) {
-        alert("請輸入大於 0 的調撥件數！");
-        return;
-      }
-      const fromStock = getStockOnHandQty(code, fromCid);
-      if (fromStock < qty) {
-        alert(getCompanyName(fromCid) + " 庫存不足（現存 " + fromStock + " 件），無法調撥 " + qty + " 件！");
-        return;
-      }
-
-      const fromItem = getCompanyStockItem(code, fromCid);
-      const itemName = (fromItem && fromItem.name) ? fromItem.name : code;
-
-      deductStockQty(code, qty, fromCid);
-      addStockQty(code, qty, itemName, toCid);
-
-      saveState();
-      renderAll();
-      closeTransferModal();
-      setBanner(
-        "🔄 調撥完成：" + itemName + " " + qty + " 件（" + getCompanyName(fromCid) + " → " + getCompanyName(toCid) + "）",
-        "success"
-      );
-    }
-
+    // Pick from company inventory for Outbound order
     function openStockPickModal() {
       if (state.mode !== "outbound") return;
-      const comp = getCurrentCompanyData();
+      const comp = getCompanyData();
       if (!comp.currentOrderId || !comp.orders[comp.currentOrderId]) {
         alert("請先新增或選擇一張出貨單。");
         return;
       }
-      const stockItems = comp.stock.items || [];
+      document.getElementById("stockPickTitle").textContent = "📦 從「" + getCompanyLabel() + "」庫存挑選要出貨的品項";
+      const stockItems = comp.inventory.items || [];
       const listEl = document.getElementById("stockPickList");
       if (stockItems.length === 0) {
-        listEl.innerHTML = '<div class="text-center py-6 text-xs text-slate-400">' + getCompanyName(state.company) + ' 庫存目前尚無品項，請先至「進貨登記」或「庫存總覽」建檔。</div>';
+        listEl.innerHTML = '<div class="text-center py-6 text-xs text-slate-400">本公司目前尚無庫存品項，請先至「📥 進貨登記」或「📦 庫存總覽」建檔。</div>';
       } else {
         listEl.innerHTML = stockItems.map((st, idx) => {
-          const totalQty = getStockOnHandQty(st.barcode, state.company);
-          const avail = getAvailableStockQty(st.barcode, state.company);
+          const totalQty = getStockOnHandQty(st.barcode);
+          const avail = getAvailableStockQty(st.barcode);
           const disabledAttr = avail <= 0 ? "disabled" : "";
           return (
             '<div class="border border-slate-200 rounded-xl p-2.5 flex items-center justify-between gap-2 ' + (avail <= 0 ? "bg-slate-50 opacity-70" : "bg-white") + '">' +
@@ -1346,7 +837,7 @@
                 '<input type="checkbox" id="stockCheck_' + idx + '" ' + disabledAttr + ' class="w-4 h-4 rounded accent-emerald-600" />' +
                 '<div class="min-w-0">' +
                   '<p class="text-xs font-bold text-slate-800 truncate">' + st.name + '</p>' +
-                  '<p class="text-[11px] font-mono text-slate-500">條碼: ' + st.barcode + ' · 可挑: ' + avail + ' / 庫存: ' + totalQty + '</p>' +
+                  '<p class="text-[11px] font-mono text-slate-500">條碼: ' + st.barcode + ' · 可挑: ' + avail + ' / 現存: ' + totalQty + '</p>' +
                 '</div>' +
               '</label>' +
               '<div class="flex items-center gap-1 shrink-0">' +
@@ -1365,10 +856,10 @@
     }
 
     function confirmStockPick() {
-      const comp = getCurrentCompanyData();
+      const comp = getCompanyData();
       const order = comp.orders[comp.currentOrderId];
       if (!order) return;
-      const stockItems = comp.stock.items || [];
+      const stockItems = comp.inventory.items || [];
       let addedCount = 0;
 
       for (let idx = 0; idx < stockItems.length; idx++) {
@@ -1376,7 +867,7 @@
         const chk = document.getElementById("stockCheck_" + idx);
         const qtyInput = document.getElementById("stockQty_" + idx);
         if (chk && chk.checked) {
-          const avail = getAvailableStockQty(st.barcode, state.company);
+          const avail = getAvailableStockQty(st.barcode);
           const pickQty = Math.max(1, parseInt(qtyInput.value, 10) || 1);
           if (avail <= 0 || pickQty > avail) {
             alert("「" + st.name + "」可調撥庫存不足（剩餘可挑 " + avail + " 件），請調整數量。");
@@ -1406,25 +897,135 @@
       saveState();
       renderAll();
       closeStockPickModal();
-      setBanner("📦 已從「" + getCompanyName(state.company) + "」庫存挑選 " + addedCount + " 項加入出貨單「" + order.name + "」", "success");
+      setBanner("📦 已從「" + getCompanyLabel() + "」庫存挑選 " + addedCount + " 項加入出貨單", "success");
     }
 
+    // Company A <-> Company B Stock Transfer
+    function openTransferModal() {
+      const fromKey = state.activeCompany;
+      const toKey = fromKey === "A" ? "B" : "A";
+      document.getElementById("transferFromSelect").value = fromKey;
+      document.getElementById("transferToSelect").value = toKey;
+      populateTransferItems();
+      document.getElementById("transferModal").classList.remove("hidden");
+    }
+
+    function closeTransferModal() {
+      document.getElementById("transferModal").classList.add("hidden");
+    }
+
+    function updateTransferDirection(changedSide) {
+      const fromEl = document.getElementById("transferFromSelect");
+      const toEl = document.getElementById("transferToSelect");
+      if (changedSide === "from") {
+        toEl.value = fromEl.value === "A" ? "B" : "A";
+      } else {
+        fromEl.value = toEl.value === "A" ? "B" : "A";
+      }
+      populateTransferItems();
+    }
+
+    function populateTransferItems() {
+      const fromKey = document.getElementById("transferFromSelect").value;
+      const compFrom = getCompanyData(fromKey);
+      const itemSelect = document.getElementById("transferItemSelect");
+      const availableItems = (compFrom.inventory.items || []).filter(st => getStockOnHandQty(st.barcode, fromKey) > 0);
+
+      if (availableItems.length === 0) {
+        itemSelect.innerHTML = '<option value="">（' + getCompanyLabel(fromKey) + '目前無可調撥庫存）</option>';
+        document.getElementById("transferAvailHint").textContent = "可調撥上限：0 件";
+        document.getElementById("transferQtyInput").value = 0;
+        document.getElementById("transferQtyInput").max = 0;
+        return;
+      }
+
+      itemSelect.innerHTML = availableItems.map(st => {
+        const qty = getStockOnHandQty(st.barcode, fromKey);
+        return '<option value="' + st.barcode + '">' + st.name + ' [' + st.barcode + ']（現存 ' + qty + ' 件）</option>';
+      }).join("");
+      onTransferItemChange();
+    }
+
+    function onTransferItemChange() {
+      const fromKey = document.getElementById("transferFromSelect").value;
+      const code = document.getElementById("transferItemSelect").value;
+      const maxQty = code ? getStockOnHandQty(code, fromKey) : 0;
+      document.getElementById("transferAvailHint").textContent = "可調撥上限：" + maxQty + " 件";
+      const qtyInput = document.getElementById("transferQtyInput");
+      qtyInput.max = maxQty;
+      qtyInput.value = maxQty > 0 ? 1 : 0;
+    }
+
+    function confirmStockTransfer() {
+      const fromKey = document.getElementById("transferFromSelect").value;
+      const toKey = document.getElementById("transferToSelect").value;
+      const code = document.getElementById("transferItemSelect").value;
+      const qty = parseInt(document.getElementById("transferQtyInput").value, 10) || 0;
+
+      if (!code) {
+        alert("請先選擇要調撥的品項！");
+        return;
+      }
+      const maxQty = getStockOnHandQty(code, fromKey);
+      if (qty <= 0 || qty > maxQty) {
+        alert("調撥數量無效，必須介於 1 與 " + maxQty + " 之間！");
+        return;
+      }
+
+      const sourceItem = getStockItemByBarcode(code, fromKey);
+      const itemName = sourceItem ? sourceItem.name : code;
+
+      if (!deductInventoryStock(code, qty, fromKey)) {
+        alert("調出公司庫存不足，無法完成調撥！");
+        return;
+      }
+      addInventoryStock(code, qty, itemName, toKey);
+
+      const compFrom = getCompanyData(fromKey);
+      const compTo = getCompanyData(toKey);
+      compFrom.inventory.history.push({
+        barcode: code,
+        time: new Date().toLocaleTimeString(),
+        type: "transfer_out",
+        qty: qty,
+        toCompany: toKey
+      });
+      compTo.inventory.history.push({
+        barcode: code,
+        time: new Date().toLocaleTimeString(),
+        type: "transfer_in",
+        qty: qty,
+        fromCompany: fromKey
+      });
+
+      saveState();
+      renderAll();
+      closeTransferModal();
+      playBeep("success");
+      setBanner(
+        "🔄 已將「" + itemName + "」" + qty + " 件由 " + getCompanyLabel(fromKey) + " 調撥至 " + getCompanyLabel(toKey),
+        "success"
+      );
+    }
+
+    // Add single item prompt across modes
     function addSingleItemPrompt() {
-      const comp = getCurrentCompanyData();
+      const comp = getCompanyData();
+
       if (state.mode === "outbound") {
         if (!comp.currentOrderId || !comp.orders[comp.currentOrderId]) {
           alert("請先新增或選擇一張出貨單。");
           return;
         }
-        const barcode = prompt("請輸入「" + getCompanyName(state.company) + "」庫存中的條碼 / 料號：");
+        const barcode = prompt("請輸入本公司庫存中的條碼 / 料號：");
         if (!barcode || !barcode.trim()) return;
         const cleanBarcode = barcode.trim();
-        const stockItem = getCompanyStockItem(cleanBarcode, state.company);
+        const stockItem = getStockItemByBarcode(cleanBarcode);
         if (!stockItem) {
-          alert("此條碼不在「" + getCompanyName(state.company) + "」庫存中，請先至進貨登記或庫存總覽建檔。");
+          alert("此條碼不在「" + getCompanyLabel() + "」庫存中，請先至「進貨登記」或「庫存總覽」建檔。");
           return;
         }
-        const avail = getAvailableStockQty(cleanBarcode, state.company);
+        const avail = getAvailableStockQty(cleanBarcode);
         if (avail <= 0) {
           alert("「" + stockItem.name + "」可用庫存已為 0，無法加入出貨單。");
           return;
@@ -1453,52 +1054,83 @@
         return;
       }
 
-      const barcode = prompt("請輸入或掃描條碼 / 料號（" + getCompanyName(state.company) + "）：");
+      if (state.mode === "inbound") {
+        const barcode = prompt("請輸入進貨條碼 / 料號：");
+        if (!barcode || !barcode.trim()) return;
+        const cleanBarcode = barcode.trim();
+        const existingStock = getStockItemByBarcode(cleanBarcode);
+        const defaultName = existingStock ? existingStock.name : ("未命名機型 (" + cleanBarcode + ")");
+        const name = prompt("請輸入機器品牌與型號名稱：", defaultName);
+        if (name === null) return;
+        const qtyStr = prompt("請輸入本次進貨件數：", "1");
+        if (qtyStr === null) return;
+        const qty = Math.max(1, parseInt(qtyStr, 10) || 1);
+        const finalName = name.trim() || defaultName;
+
+        recordInboundEntry(cleanBarcode, finalName, qty);
+        saveState();
+        renderAll();
+        return;
+      }
+
+      // Inventory mode: create or add stock directly
+      const barcode = prompt("請輸入要建檔的條碼 / 料號：");
       if (!barcode || !barcode.trim()) return;
       const cleanBarcode = barcode.trim();
-      const knownStock = getCompanyStockItem(cleanBarcode, state.company);
-      const defaultName = knownStock ? knownStock.name : ("未命名機型 (" + cleanBarcode + ")");
-      const name = prompt("請輸入品名 / 機型名稱：", defaultName);
+      const existingStock = getStockItemByBarcode(cleanBarcode);
+      const defaultName = existingStock ? existingStock.name : ("未命名機型 (" + cleanBarcode + ")");
+      const name = prompt("請輸入機器品牌與型號名稱：", defaultName);
       if (name === null) return;
-      const qtyStr = prompt("請輸入件數：", "1");
+      const qtyStr = prompt("請輸入現存庫存件數（0 以上整數）：", existingStock ? String(existingStock.qty) : "1");
       if (qtyStr === null) return;
       const parsedQty = parseInt(qtyStr, 10);
-      const qty = Number.isNaN(parsedQty) ? 1 : Math.max(0, parsedQty);
-      const cleanName = name.trim() || defaultName;
+      const qty = Number.isNaN(parsedQty) ? 0 : Math.max(0, parsedQty);
+      const finalName = name.trim() || defaultName;
 
-      if (state.mode === "inbound") {
-        const existingInb = comp.inbound.items.find(i => i.barcode.toLowerCase() === cleanBarcode.toLowerCase());
-        if (existingInb) {
-          existingInb.scanned = Math.max(0, Number(existingInb.scanned || 0)) + qty;
-          existingInb.name = cleanName;
-        } else {
-          comp.inbound.items.push({
-            barcode: cleanBarcode,
-            name: cleanName,
-            scanned: qty
-          });
-        }
-        addStockQty(cleanBarcode, qty, cleanName, state.company);
-        syncModelNameAcrossCompany(cleanBarcode, cleanName, state.company);
-        comp.inbound.history.push({
-          barcode: cleanBarcode,
-          time: new Date().toLocaleTimeString(),
-          createdNew: !knownStock,
-          addedStock: qty
-        });
+      if (existingStock) {
+        existingStock.name = finalName;
+        existingStock.qty = qty;
       } else {
-        const st = ensureCompanyStockItem(cleanBarcode, cleanName, state.company);
-        st.qty = Math.max(0, Number(st.qty || 0)) + qty;
-        syncModelNameAcrossCompany(cleanBarcode, cleanName, state.company);
-        comp.stock.history.push({
+        comp.inventory.items.push({
           barcode: cleanBarcode,
-          time: new Date().toLocaleTimeString(),
-          createdNew: !knownStock,
-          addedStock: qty
+          name: finalName,
+          qty: qty
         });
       }
+      syncBarcodeNameAcrossCompany(cleanBarcode, finalName);
       saveState();
       renderAll();
+      setBanner("📦 已更新「" + getCompanyLabel() + "」庫存：" + finalName + "（" + qty + " 件）", "success");
+    }
+
+    function recordInboundEntry(barcode, name, qty) {
+      const comp = getCompanyData();
+      const existingLog = comp.inboundLog.items.find(i => i.barcode.toLowerCase() === barcode.toLowerCase());
+      let createdNewLog = false;
+      if (existingLog) {
+        existingLog.qty = Math.max(0, Number(existingLog.qty || 0)) + qty;
+        if (name && name.trim()) existingLog.name = name.trim();
+      } else {
+        comp.inboundLog.items.push({
+          barcode: barcode,
+          name: (name && name.trim()) ? name.trim() : ("未命名機型 (" + barcode + ")"),
+          qty: qty
+        });
+        createdNewLog = true;
+      }
+      addInventoryStock(barcode, qty, name);
+      if (name && name.trim()) {
+        syncBarcodeNameAcrossCompany(barcode, name.trim());
+      }
+      comp.inboundLog.history.push({
+        barcode: barcode,
+        time: new Date().toLocaleTimeString(),
+        qty: qty,
+        createdNew: createdNewLog
+      });
+      const stockAfter = getStockOnHandQty(barcode);
+      playBeep("success");
+      setBanner("📥 已進貨登記 +" + qty + " 件：" + (name || barcode) + "｜" + getCompanyLabel() + "現存 " + stockAfter + " 件", "success");
     }
 
     function handleManualScan() {
@@ -1506,21 +1138,20 @@
       const code = input.value.trim();
       if (!code) return;
       input.value = "";
-      hideAutocomplete();
+      hideBarcodeSuggestions();
       processBarcode(code, false);
     }
 
     function evaluateBarcodeForMode(dataset, code) {
-      const compName = getCompanyName(state.company);
       if (state.mode === "outbound") {
         const matched = dataset.items.find(i => i.barcode.toLowerCase() === code.toLowerCase());
-        const stockMatch = getCompanyStockItem(code, state.company);
+        const stockMatch = getStockItemByBarcode(code);
         if (!matched) {
           return {
             status: "mismatch",
             canRegister: false,
             overlayText: "條碼：" + code + " · 型號不符",
-            message: "❌ 型號不符：「" + code + "」不在目前出貨單內" + (stockMatch ? "（" + compName + "庫存：" + stockMatch.name + "）" : "（亦不在" + compName + "庫存中）")
+            message: "❌ 型號不符：「" + code + "」不在目前出貨單內" + (stockMatch ? "（庫存型號：" + stockMatch.name + "）" : "（亦不在庫存中）")
           };
         }
         if (matched.scanned >= matched.target) {
@@ -1531,55 +1162,37 @@
             message: "⚠️ 數量已滿：「" + matched.name + "」已達應出數量 (" + matched.scanned + "/" + matched.target + ")，請勿超刷"
           };
         }
-        const onHandNow = getStockOnHandQty(code, state.company);
+        const onHandNow = getStockOnHandQty(code);
         if (onHandNow <= 0) {
           return {
             status: "full",
             canRegister: false,
-            overlayText: "條碼：" + code + " · 庫存不足",
-            message: "⚠️ " + compName + "庫存不足：「" + matched.name + "」現存 0 件，無法扣帳出貨"
+            overlayText: "條碼：" + code + " · 庫存為 0",
+            message: "⚠️ 無庫存：「" + matched.name + "」" + getCompanyLabel() + "現存 0 件，無法扣帳出貨"
           };
         }
         return {
           status: "ok",
           canRegister: true,
           overlayText: "條碼：" + code + " · 扣後剩 " + (onHandNow - 1) + " 件",
-          message: "✅ 型號正確：" + matched.name + " (" + (matched.scanned + 1) + "/" + matched.target + ")｜" + compName + "庫存 " + onHandNow + " → 扣後剩 " + (onHandNow - 1) + " 件"
+          message: "✅ 型號正確：" + matched.name + " (" + (matched.scanned + 1) + "/" + matched.target + ")｜現存 " + onHandNow + " → 扣後剩 " + (onHandNow - 1) + " 件"
         };
       }
 
-      if (state.mode === "inbound") {
-        const existingStock = getCompanyStockItem(code, state.company);
-        if (existingStock) {
-          return {
-            status: "ok",
-            canRegister: true,
-            overlayText: "條碼：" + code + " · 進貨 +1",
-            message: "✅ 進貨登記：" + existingStock.name + " [" + code + "]（" + compName + "現存 " + existingStock.qty + " → 進後 " + (existingStock.qty + 1) + " 件）"
-          };
-        }
+      const existingStock = getStockItemByBarcode(code);
+      if (existingStock) {
         return {
           status: "ok",
           canRegister: true,
-          overlayText: "條碼：" + code + " · 新建檔",
-          message: "🆕 新條碼進貨建檔：" + code + "（" + compName + "）"
-        };
-      }
-
-      const st = getCompanyStockItem(code, state.company);
-      if (st) {
-        return {
-          status: "ok",
-          canRegister: true,
-          overlayText: "條碼：" + code + " · 現存 " + st.qty + " 件",
-          message: "✅ 庫存品項：" + st.name + " [" + code + "]（" + compName + "現存 " + st.qty + " 件）"
+          overlayText: "條碼：" + code + " · 既有品項",
+          message: "✅ " + existingStock.name + " [" + code + "]（" + getCompanyLabel() + "現存 " + existingStock.qty + " 件）"
         };
       }
       return {
         status: "ok",
         canRegister: true,
-        overlayText: "條碼：" + code + " · 新增庫存",
-        message: "🆕 新增庫存品項：" + code + "（" + compName + "）"
+        overlayText: "條碼：" + code + " · 新品項建檔",
+        message: "🆕 新條碼建檔並入庫：" + code
       };
     }
 
@@ -1632,8 +1245,6 @@
     }
 
     function commitBarcodeRegistration(dataset, code) {
-      const comp = getCurrentCompanyData();
-      const compName = getCompanyName(state.company);
       const info = evaluateBarcodeForMode(dataset, code);
 
       if (state.mode === "outbound") {
@@ -1643,61 +1254,30 @@
           return;
         }
         const item = dataset.items.find(i => i.barcode.toLowerCase() === code.toLowerCase());
-        if (!deductStockQty(item.barcode, 1, state.company)) {
+        if (!deductInventoryStock(item.barcode, 1)) {
           playBeep("error");
-          setBanner("⚠️ " + compName + "庫存不足：「" + item.name + "」剩餘 0 件，無法扣帳！", "warn");
+          setBanner("⚠️ 無庫存：「" + item.name + "」剩餘 0 件，無法扣帳！", "warn");
           return;
         }
         item.scanned += 1;
-        const remStock = getStockOnHandQty(item.barcode, state.company);
-        dataset.history.push({ barcode: item.barcode, time: new Date().toLocaleTimeString(), createdNew: false, deducted: 1 });
+        const remStock = getStockOnHandQty(item.barcode);
+        dataset.history.push({ barcode: item.barcode, time: new Date().toLocaleTimeString(), deducted: 1 });
         if (item.scanned === item.target) {
           playBeep("complete");
-          setBanner("🎉 已出貨扣帳完成：" + item.name + " (" + item.scanned + "/" + item.target + ")｜" + compName + "庫存剩餘 " + remStock + " 件", "success");
+          setBanner("🎉 已出貨扣帳完成：" + item.name + " (" + item.scanned + "/" + item.target + ")｜" + getCompanyLabel() + "剩餘 " + remStock + " 件", "success");
         } else {
           playBeep("success");
-          setBanner("✅ 已出貨扣帳：" + item.name + " (" + item.scanned + "/" + item.target + ")｜" + compName + "庫存剩餘 " + remStock + " 件", "success");
+          setBanner("✅ 已出貨扣帳：" + item.name + " (" + item.scanned + "/" + item.target + ")｜" + getCompanyLabel() + "剩餘 " + remStock + " 件", "success");
         }
         return;
       }
 
-      if (state.mode === "inbound") {
-        const hadStock = !!getCompanyStockItem(code, state.company);
-        const defaultName = hadStock ? getCompanyStockItem(code, state.company).name : ("未命名機型 (" + code + ")");
-        let inbItem = comp.inbound.items.find(i => i.barcode.toLowerCase() === code.toLowerCase());
-        if (!inbItem) {
-          inbItem = { barcode: code, name: defaultName, scanned: 1 };
-          comp.inbound.items.push(inbItem);
-        } else {
-          inbItem.scanned = Math.max(0, Number(inbItem.scanned || 0)) + 1;
-        }
-        const nextStock = addStockQty(code, 1, inbItem.name, state.company);
-        comp.inbound.history.push({
-          barcode: code,
-          time: new Date().toLocaleTimeString(),
-          createdNew: !hadStock,
-          addedStock: 1
-        });
-        playBeep("success");
-        setBanner("📥 已進貨登記：" + inbItem.name + "（進貨 " + inbItem.scanned + " 件｜" + compName + "庫存 " + nextStock + " 件）", "success");
-        if (!hadStock) {
-          openModelNameModal(code);
-        }
-        return;
-      }
-
-      const hadStock = !!getCompanyStockItem(code, state.company);
-      const st = ensureCompanyStockItem(code, "未命名機型 (" + code + ")", state.company);
-      st.qty = Math.max(0, Number(st.qty || 0)) + 1;
-      comp.stock.history.push({
-        barcode: code,
-        time: new Date().toLocaleTimeString(),
-        createdNew: !hadStock,
-        addedStock: 1
-      });
-      playBeep("success");
-      setBanner("📦 已更新「" + compName + "」庫存：" + st.name + "（現存 " + st.qty + " 件）", "success");
-      if (!hadStock) {
+      // Inbound or Inventory scan: register +1 into inboundLog & inventory
+      const existingStock = getStockItemByBarcode(code);
+      const isBrandNew = !existingStock;
+      const itemName = existingStock ? existingStock.name : ("未命名機型 (" + code + ")");
+      recordInboundEntry(code, itemName, 1);
+      if (isBrandNew) {
         openModelNameModal(code);
       }
     }
@@ -1753,127 +1333,127 @@
     }
 
     function undoLastAction() {
-      const comp = getCurrentCompanyData();
-      const compName = getCompanyName(state.company);
-      const dataset = getActiveDataset();
-      if (!dataset || !dataset.history || dataset.history.length === 0) return;
-      const last = dataset.history.pop();
-
+      const comp = getCompanyData();
       if (state.mode === "outbound") {
-        const idx = dataset.items.findIndex(i => i.barcode === last.barcode);
-        if (idx !== -1) {
-          const item = dataset.items[idx];
-          if (item.scanned > 0) {
-            item.scanned -= 1;
-            if (last.deducted) {
-              addStockQty(item.barcode, last.deducted, item.name, state.company);
-              const remStock = getStockOnHandQty(item.barcode, state.company);
-              setBanner("↩️ 已復原並回補" + compName + "庫存 +" + last.deducted + " 件：" + item.name + " (" + item.scanned + "/" + item.target + ")｜庫存 " + remStock + " 件", "warn");
-            } else {
-              setBanner("↩️ 已復原 1 筆：" + item.name + " (" + item.scanned + "/" + item.target + ")", "warn");
-            }
+        const order = getActiveDataset();
+        if (!order || order.history.length === 0) return;
+        const last = order.history.pop();
+        const item = order.items.find(i => i.barcode === last.barcode);
+        if (item && item.scanned > 0) {
+          item.scanned -= 1;
+          if (last.deducted) {
+            addInventoryStock(item.barcode, last.deducted, item.name);
+            const remStock = getStockOnHandQty(item.barcode);
+            setBanner("↩️ 已復原並回補庫存 +" + last.deducted + " 件：" + item.name + " (" + item.scanned + "/" + item.target + ")｜現存 " + remStock + " 件", "warn");
+          } else {
+            setBanner("↩️ 已復原 1 筆：" + item.name + " (" + item.scanned + "/" + item.target + ")", "warn");
           }
         }
       } else if (state.mode === "inbound") {
-        const idx = comp.inbound.items.findIndex(i => i.barcode === last.barcode);
+        const log = comp.inboundLog;
+        if (!log || log.history.length === 0) return;
+        const last = log.history.pop();
+        const idx = log.items.findIndex(i => i.barcode === last.barcode);
+        const qtyToRevert = last.qty || 1;
         if (idx !== -1) {
-          const item = comp.inbound.items[idx];
-          const dec = Math.max(1, Number(last.addedStock || 1));
-          deductStockQty(item.barcode, dec, state.company);
-          item.scanned = Math.max(0, Number(item.scanned || 0) - dec);
-          if (last.createdNew && item.scanned <= 0) {
-            comp.inbound.items.splice(idx, 1);
+          const item = log.items[idx];
+          item.qty = Math.max(0, Number(item.qty || 0) - qtyToRevert);
+          if (last.createdNew && item.qty <= 0) {
+            log.items.splice(idx, 1);
           }
-          const remStock = getStockOnHandQty(item.barcode, state.company);
-          setBanner("↩️ 已復原進貨並扣回" + compName + "庫存 -" + dec + " 件：" + item.name + "（庫存 " + remStock + " 件）", "warn");
         }
-      } else if (state.mode === "stock") {
-        const idx = comp.stock.items.findIndex(i => i.barcode === last.barcode);
-        if (idx !== -1) {
-          const st = comp.stock.items[idx];
-          const dec = Math.max(1, Number(last.addedStock || 1));
-          st.qty = Math.max(0, Number(st.qty || 0) - dec);
-          setBanner("↩️ 已復原" + compName + "庫存 -" + dec + " 件：" + st.name + "（現存 " + st.qty + " 件）", "warn");
-        }
+        deductInventoryStock(last.barcode, qtyToRevert);
+        const remStock = getStockOnHandQty(last.barcode);
+        setBanner("↩️ 已復原進貨紀錄 -" + qtyToRevert + " 件｜" + getCompanyLabel() + "現存 " + remStock + " 件", "warn");
       }
-
       saveState();
       renderAll();
     }
 
     function adjustItemCount(barcode, delta) {
-      const comp = getCurrentCompanyData();
-      const compName = getCompanyName(state.company);
-      const dataset = getActiveDataset();
-      if (!dataset) return;
+      const comp = getCompanyData();
 
       if (state.mode === "outbound") {
-        const item = dataset.items.find(i => i.barcode === barcode);
+        const order = getActiveDataset();
+        if (!order) return;
+        const item = order.items.find(i => i.barcode === barcode);
         if (!item) return;
+
         if (delta > 0) {
-          const onHandNow = getStockOnHandQty(item.barcode, state.company);
+          const onHandNow = getStockOnHandQty(item.barcode);
           if (item.scanned >= item.target) {
             playBeep("error");
             setBanner("⚠️ 「" + item.name + "」已達出貨單應出上限 (" + item.target + ")，無法再增加！", "warn");
             return;
           }
-          if (!deductStockQty(item.barcode, 1, state.company)) {
+          if (!deductInventoryStock(item.barcode, 1)) {
             playBeep("error");
-            setBanner("⚠️ " + compName + "庫存不足：「" + item.name + "」現存 " + onHandNow + " 件，無法扣帳出貨！", "warn");
+            setBanner("⚠️ 無庫存：「" + item.name + "」現存 " + onHandNow + " 件，無法扣帳出貨！", "warn");
             return;
           }
           item.scanned += 1;
-          const remStock = getStockOnHandQty(item.barcode, state.company);
-          dataset.history.push({ barcode: item.barcode, time: new Date().toLocaleTimeString(), createdNew: false, deducted: 1 });
+          const remStock = getStockOnHandQty(item.barcode);
+          order.history.push({ barcode: item.barcode, time: new Date().toLocaleTimeString(), deducted: 1 });
           playBeep(item.scanned === item.target ? "complete" : "success");
-          setBanner("✅ 已出貨扣帳：" + item.name + " (" + item.scanned + "/" + item.target + ")｜" + compName + "庫存剩餘 " + remStock + " 件", "success");
+          setBanner("✅ 已出貨扣帳：" + item.name + " (" + item.scanned + "/" + item.target + ")｜現存 " + remStock + " 件", "success");
           updatePendingScanUI();
         } else if (delta < 0 && item.scanned > 0) {
           item.scanned -= 1;
-          addStockQty(item.barcode, 1, item.name, state.company);
-          const remStock = getStockOnHandQty(item.barcode, state.company);
-          setBanner("↩️ 已減 1 件並回補" + compName + "庫存 +1 件：" + item.name + " (" + item.scanned + "/" + item.target + ")｜庫存 " + remStock + " 件", "warn");
+          addInventoryStock(item.barcode, 1, item.name);
+          const remStock = getStockOnHandQty(item.barcode);
+          setBanner("↩️ 已減 1 件並回補庫存 +1 件：" + item.name + " (" + item.scanned + "/" + item.target + ")｜現存 " + remStock + " 件", "warn");
           updatePendingScanUI();
         }
-      } else if (state.mode === "inbound") {
-        const item = comp.inbound.items.find(i => i.barcode === barcode);
-        if (!item) return;
-        if (delta > 0) {
-          item.scanned = Math.max(0, Number(item.scanned || 0)) + 1;
-          const nextStock = addStockQty(item.barcode, 1, item.name, state.company);
-          comp.inbound.history.push({ barcode: item.barcode, time: new Date().toLocaleTimeString(), createdNew: false, addedStock: 1 });
-          playBeep("success");
-          setBanner("📥 已增加進貨 +1 件並同步" + compName + "庫存：" + item.name + "（進貨 " + item.scanned + " 件｜庫存 " + nextStock + " 件）", "success");
-        } else if (delta < 0 && item.scanned > 0) {
-          item.scanned -= 1;
-          deductStockQty(item.barcode, 1, state.company);
-          const nextStock = getStockOnHandQty(item.barcode, state.company);
-          playBeep("success");
-          setBanner("↩️ 已減少進貨 -1 件並同步" + compName + "庫存：" + item.name + "（進貨 " + item.scanned + " 件｜庫存 " + nextStock + " 件）", "warn");
-        }
-      } else if (state.mode === "stock") {
-        const st = comp.stock.items.find(i => i.barcode === barcode);
-        if (!st) return;
-        if (delta > 0) {
-          st.qty = Math.max(0, Number(st.qty || 0)) + 1;
-          comp.stock.history.push({ barcode: st.barcode, time: new Date().toLocaleTimeString(), createdNew: false, addedStock: 1 });
-          playBeep("success");
-          setBanner("📦 已增加" + compName + "庫存 +1 件：" + st.name + "（現存 " + st.qty + " 件）", "success");
-        } else if (delta < 0 && st.qty > 0) {
-          st.qty -= 1;
-          playBeep("success");
-          setBanner("📦 已減少" + compName + "庫存 -1 件：" + st.name + "（現存 " + st.qty + " 件）", "warn");
-        }
+        saveState();
+        renderAll();
+        return;
       }
 
-      saveState();
-      renderAll();
+      if (state.mode === "inbound") {
+        const logItem = comp.inboundLog.items.find(i => i.barcode === barcode);
+        if (!logItem) return;
+        if (delta > 0) {
+          logItem.qty = Math.max(0, Number(logItem.qty || 0)) + 1;
+          addInventoryStock(barcode, 1, logItem.name);
+          comp.inboundLog.history.push({ barcode: barcode, time: new Date().toLocaleTimeString(), qty: 1, createdNew: false });
+          const remStock = getStockOnHandQty(barcode);
+          playBeep("success");
+          setBanner("📥 已增加進貨 +1 件：" + logItem.name + "｜" + getCompanyLabel() + "現存 " + remStock + " 件", "success");
+        } else if (delta < 0 && logItem.qty > 0) {
+          if (!deductInventoryStock(barcode, 1)) {
+            playBeep("error");
+            setBanner("⚠️ 本公司庫存現存 0 件，無法再扣減進貨數量！", "warn");
+            return;
+          }
+          logItem.qty -= 1;
+          const remStock = getStockOnHandQty(barcode);
+          setBanner("↩️ 已減少進貨 -1 件：" + logItem.name + "｜" + getCompanyLabel() + "現存 " + remStock + " 件", "warn");
+        }
+        saveState();
+        renderAll();
+        return;
+      }
+
+      if (state.mode === "inventory") {
+        const invItem = comp.inventory.items.find(i => i.barcode === barcode);
+        if (!invItem) return;
+        if (delta > 0) {
+          invItem.qty = Math.max(0, Number(invItem.qty || 0)) + 1;
+          playBeep("success");
+          setBanner("📦 已調整庫存：" + invItem.name + " → " + invItem.qty + " 件", "success");
+        } else if (delta < 0 && invItem.qty > 0) {
+          invItem.qty -= 1;
+          setBanner("📦 已調整庫存：" + invItem.name + " → " + invItem.qty + " 件", "warn");
+        }
+        saveState();
+        renderAll();
+      }
     }
 
     function deleteItem(barcode) {
       const dataset = getActiveDataset();
       if (!dataset) return;
-      if (!confirm("確定要從清單移除條碼「" + barcode + "」嗎？")) return;
+      if (!confirm("確定要從目前清單移除條碼「" + barcode + "」嗎？")) return;
       dataset.items = dataset.items.filter(i => i.barcode !== barcode);
       saveState();
       renderAll();
@@ -1924,32 +1504,244 @@
       }
     }
 
-    function openStockQtyModal(barcode) {
-      const compName = getCompanyName(state.company);
-      const st = getCompanyStockItem(barcode, state.company);
-      if (!st) return;
-      editingStockBarcode = st.barcode;
-      document.getElementById("stockQtyCompanyLabel").textContent = "🏢 " + compName + " 庫存";
-      document.getElementById("stockQtyItemName").textContent = st.name || st.barcode;
-      document.getElementById("stockQtyBarcodeLabel").textContent = st.barcode;
-      const inputEl = document.getElementById("stockQtyInput");
-      inputEl.value = String(Math.max(0, Number(st.qty || 0)));
-      document.getElementById("stockQtyModal").classList.remove("hidden");
+    function renderAll() {
+      renderSoundBtn();
+
+      const compKey = state.activeCompany;
+      const compLabel = getCompanyLabel(compKey);
+      const comp = getCompanyData(compKey);
+
+      document.getElementById("companyBtnA").className = compKey === "A"
+        ? "py-1 text-xs font-bold rounded-md bg-amber-500 text-slate-950 shadow transition"
+        : "py-1 text-xs font-bold rounded-md text-slate-300 hover:text-white transition";
+      document.getElementById("companyBtnB").className = compKey === "B"
+        ? "py-1 text-xs font-bold rounded-md bg-amber-500 text-slate-950 shadow transition"
+        : "py-1 text-xs font-bold rounded-md text-slate-300 hover:text-white transition";
+
+      const isOutbound = state.mode === "outbound";
+      const isInbound = state.mode === "inbound";
+      const isInventory = state.mode === "inventory";
+
+      document.getElementById("tabOutbound").className = isOutbound
+        ? "py-1.5 text-xs font-bold rounded-lg bg-emerald-600 text-white shadow transition"
+        : "py-1.5 text-xs font-bold rounded-lg text-slate-300 hover:text-white transition";
+      document.getElementById("tabInbound").className = isInbound
+        ? "py-1.5 text-xs font-bold rounded-lg bg-blue-600 text-white shadow transition"
+        : "py-1.5 text-xs font-bold rounded-lg text-slate-300 hover:text-white transition";
+      document.getElementById("tabInventory").className = isInventory
+        ? "py-1.5 text-xs font-bold rounded-lg bg-indigo-600 text-white shadow transition"
+        : "py-1.5 text-xs font-bold rounded-lg text-slate-300 hover:text-white transition";
+
+      document.getElementById("orderSelectorBox").style.display = isOutbound ? "block" : "none";
+      document.getElementById("orderCompanyLabel").textContent = "📋 出貨單 / 案場（" + compLabel + "）";
+
+      // Show scanner section on outbound & inbound; hide camera/scanner on inventory overview
+      document.getElementById("scannerSection").style.display = isInventory ? "none" : "block";
+
+      document.getElementById("pickStockBtn").className = isOutbound
+        ? "text-[11px] font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 px-2 py-1 rounded-lg"
+        : "hidden";
+
+      document.getElementById("filterGroup").style.display = isOutbound ? "flex" : "none";
+      document.getElementById("inventorySearchWrap").style.display = isInventory ? "block" : "none";
+      document.getElementById("progressBarWrap").style.display = isOutbound ? "block" : "none";
+
+      const orderIds = Object.keys(comp.orders || {});
+      document.getElementById("orderCountLabel").textContent = "共 " + orderIds.length + " 張單據";
+      const select = document.getElementById("orderSelect");
+      if (orderIds.length === 0) {
+        select.innerHTML = '<option value="">（尚無出貨單，請點下方「新增單號」或「匯入CSV」）</option>';
+      } else {
+        if (!comp.orders[comp.currentOrderId]) {
+          comp.currentOrderId = orderIds[0];
+        }
+        select.innerHTML = orderIds.map(id => {
+          const o = comp.orders[id];
+          const t = o.items.reduce((s, i) => s + i.target, 0);
+          const d = o.items.reduce((s, i) => s + i.scanned, 0);
+          const mark = t > 0 && d >= t ? "✅" : "⏳";
+          return '<option value="' + id + '" ' + (id === comp.currentOrderId ? "selected" : "") + '>' + mark + ' ' + o.name + ' (' + d + '/' + t + ')</option>';
+        }).join("");
+      }
+
+      ["all", "pending", "done"].forEach(f => {
+        const btn = document.getElementById("filter" + f.charAt(0).toUpperCase() + f.slice(1));
+        btn.className = state.filter === f
+          ? "text-[11px] font-bold px-2 py-1 rounded-lg bg-slate-800 text-white"
+          : "text-[11px] font-bold px-2 py-1 rounded-lg bg-slate-100 text-slate-600";
+      });
+
+      const dataset = getActiveDataset();
+      const listEl = document.getElementById("itemList");
+      const undoBtn = document.getElementById("undoBtn");
+
+      if (!dataset) {
+        document.getElementById("listTitle").textContent = "尚未選擇出貨單（" + compLabel + "）";
+        document.getElementById("progressText").textContent = "0 / 0 件 (0%)";
+        document.getElementById("progressBar").style.width = "0%";
+        undoBtn.disabled = true;
+        listEl.innerHTML = '<div class="text-center py-6 text-xs text-slate-400">請先「➕ 新增單號」、「📦 從庫存挑選」或「📄 匯入CSV」</div>';
+        return;
+      }
+
+      undoBtn.disabled = !dataset.history || dataset.history.length === 0;
+
+      if (isOutbound) {
+        document.getElementById("listTitle").textContent = "📋 " + dataset.name;
+        const totalTarget = dataset.items.reduce((s, i) => s + i.target, 0);
+        const totalScanned = dataset.items.reduce((s, i) => s + i.scanned, 0);
+        const pct = totalTarget > 0 ? Math.min(100, Math.round((totalScanned / totalTarget) * 100)) : 0;
+        document.getElementById("progressText").textContent = totalScanned + " / " + totalTarget + " 件 (" + pct + "%)";
+        document.getElementById("progressBar").style.width = pct + "%";
+
+        const filtered = dataset.items.filter(item => {
+          if (state.filter === "pending") return item.scanned < item.target;
+          if (state.filter === "done") return item.scanned >= item.target;
+          return true;
+        });
+
+        if (filtered.length === 0) {
+          listEl.innerHTML = '<div class="text-center py-5 text-xs text-slate-400">此分類目前沒有品項</div>';
+          return;
+        }
+
+        // In Outbound mode: NO edit model name button ("✏️")
+        listEl.innerHTML = filtered.map(item => {
+          const isDone = item.scanned >= item.target;
+          const plusDisabled = item.scanned >= item.target || getStockOnHandQty(item.barcode) <= 0;
+          return (
+            '<div class="border rounded-xl px-2.5 py-2 flex items-center justify-between gap-2 ' + (isDone ? "bg-emerald-50/70 border-emerald-300" : "bg-white border-slate-200") + '">' +
+              '<div class="min-w-0 flex-1">' +
+                '<div class="flex items-center gap-1">' +
+                  '<span class="text-xs">' + (isDone ? "✅" : "⬜") + '</span>' +
+                  '<p class="font-bold text-xs text-slate-800 truncate">' + item.name + '</p>' +
+                '</div>' +
+                '<p class="text-[11px] font-mono text-slate-500 mt-0.5 select-all truncate">條碼: ' + item.barcode + ' · 庫存剩: ' + getStockOnHandQty(item.barcode) + '</p>' +
+              '</div>' +
+              '<div class="flex items-center gap-1 shrink-0">' +
+                '<button onclick="adjustItemCount('' + item.barcode + '', -1)" class="w-6 h-6 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-700 text-xs">-</button>' +
+                '<span class="text-xs font-extrabold min-w-[3.2rem] text-center ' + (isDone ? "text-emerald-700" : "text-slate-800") + '">' +
+                  item.scanned + ' / ' + item.target +
+                '</span>' +
+                '<button onclick="adjustItemCount('' + item.barcode + '', 1)" ' + (plusDisabled ? "disabled" : "") + ' class="w-6 h-6 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:text-slate-500 font-bold text-white text-xs">+</button>' +
+                '<button onclick="deleteItem('' + item.barcode + '')" class="ml-0.5 text-slate-400 hover:text-rose-600 text-xs px-1" title="移除品項">✕</button>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join("");
+        return;
+      }
+
+      if (isInbound) {
+        document.getElementById("listTitle").textContent = "📥 " + compLabel + " · 進貨登記清單";
+        const totalInboundQty = dataset.items.reduce((s, i) => s + Number(i.qty || 0), 0);
+        document.getElementById("progressText").textContent = "累計進貨 " + totalInboundQty + " 件 (" + dataset.items.length + " 項)";
+
+        if (dataset.items.length === 0) {
+          listEl.innerHTML = '<div class="text-center py-6 text-xs text-slate-400">尚未登錄進貨品項，請掃描條碼或點「+ 新增料號」</div>';
+          return;
+        }
+
+        listEl.innerHTML = dataset.items.map(item => {
+          const stockQty = getStockOnHandQty(item.barcode);
+          return (
+            '<div class="border border-slate-200 bg-white rounded-xl px-2.5 py-2 flex items-center justify-between gap-2">' +
+              '<div class="min-w-0 flex-1">' +
+                '<div class="flex items-center gap-1">' +
+                  '<span class="text-xs">📥</span>' +
+                  '<p class="font-bold text-xs text-slate-800 truncate">' + item.name + '</p>' +
+                '</div>' +
+                '<p class="text-[11px] font-mono text-slate-500 mt-0.5 select-all truncate">條碼: ' + item.barcode + ' · 現存庫存: ' + stockQty + ' 件</p>' +
+              '</div>' +
+              '<div class="flex items-center gap-1 shrink-0">' +
+                '<button onclick="adjustItemCount('' + item.barcode + '', -1)" class="w-6 h-6 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-700 text-xs">-</button>' +
+                '<button type="button" onclick="openInboundQtyModal('' + item.barcode + '')" title="點擊直接輸入進貨件數" class="text-xs font-extrabold min-w-[3.2rem] px-1.5 py-0.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 text-center">' +
+                  item.qty + ' 件' +
+                '</button>' +
+                '<button onclick="adjustItemCount('' + item.barcode + '', 1)" class="w-6 h-6 rounded-lg bg-blue-600 hover:bg-blue-700 font-bold text-white text-xs">+</button>' +
+                '<button onclick="openModelNameModal('' + item.barcode + '')" class="ml-0.5 text-slate-400 hover:text-blue-600 text-xs px-1" title="設定機器型號名稱">✏️</button>' +
+                '<button onclick="deleteItem('' + item.barcode + '')" class="text-slate-400 hover:text-rose-600 text-xs px-1" title="刪除紀錄">✕</button>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join("");
+        return;
+      }
+
+      // Inventory Overview mode ("📦 庫存總覽"): NO green outbound checkmark box
+      document.getElementById("listTitle").textContent = "📦 " + compLabel + " · 庫存總覽";
+      const totalStockQty = dataset.items.reduce((s, i) => s + Number(i.qty || 0), 0);
+      document.getElementById("progressText").textContent = "現存總量 " + totalStockQty + " 件 (" + dataset.items.length + " 項)";
+
+      const searchKeyword = (document.getElementById("inventorySearchInput").value || "").trim().toLowerCase();
+      const invFiltered = dataset.items.filter(item => {
+        if (!searchKeyword) return true;
+        return item.barcode.toLowerCase().includes(searchKeyword) || (item.name || "").toLowerCase().includes(searchKeyword);
+      });
+
+      if (invFiltered.length === 0) {
+        listEl.innerHTML = '<div class="text-center py-6 text-xs text-slate-400">' + (dataset.items.length === 0 ? "目前尚無庫存資料，請先至「📥 進貨登記」登錄或點「+ 新增料號」" : "找不到符合關鍵字的庫存品項") + '</div>';
+        return;
+      }
+
+      listEl.innerHTML = invFiltered.map(item => {
+        const qty = Math.max(0, Number(item.qty || 0));
+        return (
+          '<div class="border border-slate-200 bg-white rounded-xl px-2.5 py-2 flex items-center justify-between gap-2">' +
+            '<div class="min-w-0 flex-1">' +
+              '<div class="flex items-center gap-1">' +
+                '<span class="text-xs">📦</span>' +
+                '<p class="font-bold text-xs text-slate-800 truncate">' + item.name + '</p>' +
+              '</div>' +
+              '<p class="text-[11px] font-mono text-slate-500 mt-0.5 select-all truncate">條碼: ' + item.barcode + '</p>' +
+            '</div>' +
+            '<div class="flex items-center gap-1 shrink-0">' +
+              '<button onclick="adjustItemCount('' + item.barcode + '', -1)" class="w-6 h-6 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-700 text-xs">-</button>' +
+              '<button type="button" onclick="openInboundQtyModal('' + item.barcode + '')" title="點擊直接修改庫存件數" class="text-xs font-extrabold min-w-[3.4rem] px-1.5 py-0.5 rounded-lg ' + (qty > 0 ? "bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200" : "bg-slate-100 text-slate-500 border border-slate-200") + ' text-center">' +
+                qty + ' 件' +
+              '</button>' +
+              '<button onclick="adjustItemCount('' + item.barcode + '', 1)" class="w-6 h-6 rounded-lg bg-indigo-600 hover:bg-indigo-700 font-bold text-white text-xs">+</button>' +
+              '<button onclick="openModelNameModal('' + item.barcode + '')" class="ml-0.5 text-slate-400 hover:text-blue-600 text-xs px-1" title="設定機器型號名稱">✏️</button>' +
+              '<button onclick="deleteItem('' + item.barcode + '')" class="text-slate-400 hover:text-rose-600 text-xs px-1" title="刪除庫存品項">✕</button>' +
+            '</div>' +
+          '</div>'
+        );
+      }).join("");
+    }
+
+    // Direct quantity edit modal (for Inbound Log & Inventory Overview)
+    let editingQtyBarcode = "";
+
+    function openInboundQtyModal(barcode) {
+      if (state.mode !== "inbound" && state.mode !== "inventory") return;
+      const comp = getCompanyData();
+      const targetList = state.mode === "inbound" ? comp.inboundLog.items : comp.inventory.items;
+      const item = (targetList || []).find(i => i.barcode.toLowerCase() === String(barcode).toLowerCase());
+      if (!item) return;
+
+      editingQtyBarcode = item.barcode;
+      document.getElementById("qtyModalTitle").textContent = state.mode === "inbound" ? "📥 修改進貨登記件數" : "📦 直接修改現存庫存件數";
+      document.getElementById("qtyModalInputLabel").textContent = state.mode === "inbound" ? "輸入本次進貨件數（同步增減庫存）" : "直接輸入現存庫存件數（0 以上整數）";
+      document.getElementById("inboundQtyItemName").textContent = item.name || item.barcode;
+      document.getElementById("inboundQtyBarcodeLabel").textContent = item.barcode;
+
+      const inputEl = document.getElementById("inboundQtyInput");
+      inputEl.value = String(Math.max(0, Number(item.qty || 0)));
+      document.getElementById("inboundQtyModal").classList.remove("hidden");
       setTimeout(() => {
         inputEl.focus();
         inputEl.select();
       }, 50);
     }
 
-    function closeStockQtyModal() {
-      editingStockBarcode = "";
-      document.getElementById("stockQtyModal").classList.add("hidden");
+    function closeInboundQtyModal() {
+      editingQtyBarcode = "";
+      document.getElementById("inboundQtyModal").classList.add("hidden");
     }
 
-    function saveStockQty() {
-      if (!editingStockBarcode) return;
-      const compName = getCompanyName(state.company);
-      const inputEl = document.getElementById("stockQtyInput");
+    function saveInboundQty() {
+      if (!editingQtyBarcode) return;
+      const inputEl = document.getElementById("inboundQtyInput");
       const rawVal = inputEl.value.trim();
       const parsed = parseInt(rawVal, 10);
       if (rawVal === "" || Number.isNaN(parsed) || parsed < 0) {
@@ -1957,22 +1749,47 @@
         inputEl.focus();
         return;
       }
-      const st = getCompanyStockItem(editingStockBarcode, state.company);
-      if (st) {
-        st.qty = parsed;
+
+      const comp = getCompanyData();
+      if (state.mode === "inbound") {
+        const logItem = comp.inboundLog.items.find(i => i.barcode.toLowerCase() === editingQtyBarcode.toLowerCase());
+        if (logItem) {
+          const prev = Math.max(0, Number(logItem.qty || 0));
+          const diff = parsed - prev;
+          if (diff > 0) {
+            addInventoryStock(logItem.barcode, diff, logItem.name);
+          } else if (diff < 0) {
+            if (!deductInventoryStock(logItem.barcode, Math.abs(diff))) {
+              alert("目前庫存不足以扣減此差額！");
+              return;
+            }
+          }
+          logItem.qty = parsed;
+          setBanner("📥 已更新進貨件數：" + logItem.name + " → " + parsed + " 件（庫存現存 " + getStockOnHandQty(logItem.barcode) + " 件）", "success");
+        }
+      } else if (state.mode === "inventory") {
+        const invItem = comp.inventory.items.find(i => i.barcode.toLowerCase() === editingQtyBarcode.toLowerCase());
+        if (invItem) {
+          invItem.qty = parsed;
+          setBanner("📦 已更新「" + getCompanyLabel() + "」庫存：" + invItem.name + " → " + parsed + " 件", "success");
+        }
       }
+
       saveState();
       renderAll();
-      setBanner("📦 已更新「" + compName + "」庫存：" + (st ? st.name : editingStockBarcode) + " → " + parsed + " 件", "success");
-      closeStockQtyModal();
+      closeInboundQtyModal();
     }
+
+    // Model Name Modal (only allowed in Inbound & Inventory, blocked in Outbound)
+    let editingModelBarcode = "";
 
     function openModelNameModal(barcode) {
       if (state.mode === "outbound") return;
       const dataset = getActiveDataset();
       if (!dataset) return;
-      const item = dataset.items.find(i => i.barcode.toLowerCase() === String(barcode).toLowerCase());
+      const item = (dataset.items || []).find(i => i.barcode.toLowerCase() === String(barcode).toLowerCase());
       if (!item) return;
+
       editingModelBarcode = item.barcode;
       document.getElementById("modelNameBarcodeLabel").textContent = item.barcode;
       const inputEl = document.getElementById("modelNameInput");
@@ -1991,7 +1808,7 @@
     }
 
     function saveModelName() {
-      if (!editingModelBarcode) return;
+      if (!editingModelBarcode || state.mode === "outbound") return;
       const inputEl = document.getElementById("modelNameInput");
       const val = inputEl.value.trim();
       if (!val) {
@@ -1999,183 +1816,14 @@
         inputEl.focus();
         return;
       }
-      syncModelNameAcrossCompany(editingModelBarcode, val, state.company);
+      syncBarcodeNameAcrossCompany(editingModelBarcode, val);
       saveState();
       renderAll();
       setBanner("✏️ 已儲存機器型號：" + val, "success");
       closeModelNameModal();
     }
 
-    function renderAll() {
-      renderSoundBtn();
-
-      const comp = getCurrentCompanyData();
-      const compName = getCompanyName(state.company);
-      const isOutbound = state.mode === "outbound";
-      const isInbound = state.mode === "inbound";
-      const isStock = state.mode === "stock";
-
-      document.getElementById("companyBtnA").className = state.company === "A"
-        ? "py-1 px-2 text-xs font-bold rounded-lg bg-sky-600 text-white shadow transition truncate"
-        : "py-1 px-2 text-xs font-bold rounded-lg bg-slate-900 text-slate-300 hover:text-white border border-slate-700 transition truncate";
-      document.getElementById("companyBtnB").className = state.company === "B"
-        ? "py-1 px-2 text-xs font-bold rounded-lg bg-sky-600 text-white shadow transition truncate"
-        : "py-1 px-2 text-xs font-bold rounded-lg bg-slate-900 text-slate-300 hover:text-white border border-slate-700 transition truncate";
-
-      document.getElementById("tabOutbound").className = isOutbound
-        ? "py-1.5 text-xs font-bold rounded-lg bg-emerald-600 text-white shadow transition"
-        : "py-1.5 text-xs font-bold rounded-lg text-slate-300 hover:text-white transition";
-      document.getElementById("tabInbound").className = isInbound
-        ? "py-1.5 text-xs font-bold rounded-lg bg-blue-600 text-white shadow transition"
-        : "py-1.5 text-xs font-bold rounded-lg text-slate-300 hover:text-white transition";
-      document.getElementById("tabStock").className = isStock
-        ? "py-1.5 text-xs font-bold rounded-lg bg-indigo-600 text-white shadow transition"
-        : "py-1.5 text-xs font-bold rounded-lg text-slate-300 hover:text-white transition";
-
-      document.getElementById("orderSelectorBox").style.display = isOutbound ? "block" : "none";
-      document.getElementById("pickStockBtn").className = isOutbound
-        ? "text-[11px] font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 px-2 py-1 rounded-lg"
-        : "hidden";
-      document.getElementById("filterGroup").style.display = isOutbound ? "flex" : "none";
-
-      const orderIds = Object.keys(comp.orders || {});
-      document.getElementById("orderCountLabel").textContent = compName + " · 共 " + orderIds.length + " 張單據";
-      const select = document.getElementById("orderSelect");
-      if (orderIds.length === 0) {
-        select.innerHTML = '<option value="">（尚無出貨單，請點下方「新增單號」或「匯入」）</option>';
-      } else {
-        if (!comp.orders[comp.currentOrderId]) {
-          comp.currentOrderId = orderIds[0];
-        }
-        select.innerHTML = orderIds.map(id => {
-          const o = comp.orders[id];
-          const t = (o.items || []).reduce((s, i) => s + i.target, 0);
-          const d = (o.items || []).reduce((s, i) => s + i.scanned, 0);
-          const mark = t > 0 && d >= t ? "✅" : "⏳";
-          return '<option value="' + id + '" ' + (id === comp.currentOrderId ? "selected" : "") + '>' + mark + ' ' + o.name + ' (' + d + '/' + t + ')</option>';
-        }).join("");
-      }
-
-      ["all", "pending", "done"].forEach(f => {
-        const btn = document.getElementById("filter" + f.charAt(0).toUpperCase() + f.slice(1));
-        btn.className = state.filter === f
-          ? "text-[11px] font-bold px-2 py-1 rounded-lg bg-slate-800 text-white"
-          : "text-[11px] font-bold px-2 py-1 rounded-lg bg-slate-100 text-slate-600";
-      });
-
-      const dataset = getActiveDataset();
-      const listEl = document.getElementById("itemList");
-      const undoBtn = document.getElementById("undoBtn");
-
-      if (!dataset) {
-        document.getElementById("listTitle").textContent = compName + " · 尚未選擇出貨單";
-        document.getElementById("progressText").textContent = "0 / 0 件 (0%)";
-        document.getElementById("progressBar").style.width = "0%";
-        undoBtn.disabled = true;
-        listEl.innerHTML = '<div class="text-center py-6 text-xs text-slate-400">請先「新增單號」、「📦 從庫存挑選」或「📄 匯入CSV」</div>';
-        return;
-      }
-
-      undoBtn.disabled = !dataset.history || dataset.history.length === 0;
-
-      if (isOutbound) {
-        document.getElementById("listTitle").textContent = "📋 " + compName + " · " + dataset.name;
-        const totalTarget = (dataset.items || []).reduce((s, i) => s + i.target, 0);
-        const totalScanned = (dataset.items || []).reduce((s, i) => s + i.scanned, 0);
-        const pct = totalTarget > 0 ? Math.min(100, Math.round((totalScanned / totalTarget) * 100)) : 0;
-        document.getElementById("progressText").textContent = totalScanned + " / " + totalTarget + " 件 (" + pct + "%)";
-        document.getElementById("progressBar").style.width = pct + "%";
-      } else if (isInbound) {
-        document.getElementById("listTitle").textContent = "📥 " + compName + " · 進貨登記清單";
-        const totalInb = (dataset.items || []).reduce((s, i) => s + Number(i.scanned || 0), 0);
-        document.getElementById("progressText").textContent = "進貨累計 " + totalInb + " 件 (" + dataset.items.length + " 項)";
-        document.getElementById("progressBar").style.width = dataset.items.length > 0 ? "100%" : "0%";
-      } else {
-        document.getElementById("listTitle").textContent = "📦 " + compName + " · 庫存總覽";
-        const totalStock = (dataset.items || []).reduce((s, i) => s + Number(i.qty || 0), 0);
-        document.getElementById("progressText").textContent = "現存總量 " + totalStock + " 件 (" + dataset.items.length + " 項)";
-        document.getElementById("progressBar").style.width = dataset.items.length > 0 ? "100%" : "0%";
-      }
-
-      const filtered = (dataset.items || []).filter(item => {
-        if (!isOutbound) return true;
-        if (state.filter === "pending") return item.scanned < item.target;
-        if (state.filter === "done") return item.scanned >= item.target;
-        return true;
-      });
-
-      if (filtered.length === 0) {
-        listEl.innerHTML = '<div class="text-center py-5 text-xs text-slate-400">目前沒有品項</div>';
-        return;
-      }
-
-      listEl.innerHTML = filtered.map(item => {
-        if (isOutbound) {
-          const isDone = item.scanned >= item.target;
-          const plusDisabled = item.scanned >= item.target || getAvailableStockQty(item.barcode, state.company) <= 0;
-          return (
-            '<div class="border rounded-xl px-2.5 py-2 flex items-center justify-between gap-2 ' + (isDone ? "bg-emerald-50/70 border-emerald-300" : "bg-white border-slate-200") + '">' +
-              '<div class="min-w-0 flex-1">' +
-                '<div class="flex items-center gap-1">' +
-                  '<span class="text-xs">' + (isDone ? "✅" : "⬜") + '</span>' +
-                  '<p class="font-bold text-xs text-slate-800 truncate">' + item.name + '</p>' +
-                '</div>' +
-                '<p class="text-[11px] font-mono text-slate-500 mt-0.5 select-all truncate">條碼: ' + item.barcode + ' · ' + compName + '庫存剩: ' + getStockOnHandQty(item.barcode, state.company) + '</p>' +
-              '</div>' +
-              '<div class="flex items-center gap-1 shrink-0">' +
-                '<button onclick="adjustItemCount('' + item.barcode + '', -1)" class="w-6 h-6 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-700 text-xs">-</button>' +
-                '<span class="text-xs font-extrabold min-w-[3.2rem] text-center ' + (isDone ? "text-emerald-700" : "text-slate-800") + '">' +
-                  item.scanned + ' / ' + item.target +
-                '</span>' +
-                '<button onclick="adjustItemCount('' + item.barcode + '', 1)" ' + (plusDisabled ? "disabled" : "") + ' class="w-6 h-6 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:text-slate-500 font-bold text-white text-xs">+</button>' +
-                '<button onclick="deleteItem('' + item.barcode + '')" class="ml-0.5 text-slate-400 hover:text-rose-600 text-xs px-1" title="刪除品項">✕</button>' +
-              '</div>' +
-            '</div>'
-          );
-        }
-
-        if (isInbound) {
-          return (
-            '<div class="border border-slate-200 bg-white rounded-xl px-2.5 py-2 flex items-center justify-between gap-2">' +
-              '<div class="min-w-0 flex-1">' +
-                '<div class="flex items-center gap-1">' +
-                  '<span class="text-xs">📥</span>' +
-                  '<p class="font-bold text-xs text-slate-800 truncate">' + item.name + '</p>' +
-                '</div>' +
-                '<p class="text-[11px] font-mono text-slate-500 mt-0.5 select-all truncate">條碼: ' + item.barcode + ' · ' + compName + '庫存: ' + getStockOnHandQty(item.barcode, state.company) + ' 件</p>' +
-              '</div>' +
-              '<div class="flex items-center gap-1 shrink-0">' +
-                '<button onclick="adjustItemCount('' + item.barcode + '', -1)" class="w-6 h-6 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-700 text-xs">-</button>' +
-                '<span class="text-xs font-extrabold min-w-[3.2rem] text-center text-slate-800">' + item.scanned + ' 件</span>' +
-                '<button onclick="adjustItemCount('' + item.barcode + '', 1)" class="w-6 h-6 rounded-lg bg-blue-600 hover:bg-blue-700 font-bold text-white text-xs">+</button>' +
-                '<button onclick="openModelNameModal('' + item.barcode + '')" class="ml-0.5 text-slate-400 hover:text-blue-600 text-xs px-1" title="設定機器型號名稱">✏️</button>' +
-                '<button onclick="deleteItem('' + item.barcode + '')" class="text-slate-400 hover:text-rose-600 text-xs px-1" title="刪除品項">✕</button>' +
-              '</div>' +
-            '</div>'
-          );
-        }
-
-        return (
-          '<div class="border border-slate-200 bg-white rounded-xl px-2.5 py-2 flex items-center justify-between gap-2">' +
-            '<div class="min-w-0 flex-1">' +
-              '<div class="flex items-center gap-1">' +
-                '<span class="text-xs">📦</span>' +
-                '<p class="font-bold text-xs text-slate-800 truncate">' + item.name + '</p>' +
-              '</div>' +
-              '<p class="text-[11px] font-mono text-slate-500 mt-0.5 select-all truncate">條碼: ' + item.barcode + '</p>' +
-            '</div>' +
-            '<div class="flex items-center gap-1 shrink-0">' +
-              '<button onclick="adjustItemCount('' + item.barcode + '', -1)" class="w-6 h-6 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-700 text-xs">-</button>' +
-              '<button type="button" onclick="openStockQtyModal('' + item.barcode + '')" title="點擊直接輸入庫存件數" class="text-xs font-extrabold min-w-[3.2rem] px-1.5 py-0.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-center">' + item.qty + ' 件</button>' +
-              '<button onclick="adjustItemCount('' + item.barcode + '', 1)" class="w-6 h-6 rounded-lg bg-indigo-600 hover:bg-indigo-700 font-bold text-white text-xs">+</button>' +
-              '<button onclick="openModelNameModal('' + item.barcode + '')" class="ml-0.5 text-slate-400 hover:text-blue-600 text-xs px-1" title="設定機器型號名稱">✏️</button>' +
-              '<button onclick="deleteItem('' + item.barcode + '')" class="text-slate-400 hover:text-rose-600 text-xs px-1" title="刪除品項">✕</button>' +
-            '</div>' +
-          '</div>'
-        );
-      }).join("");
-    }
-
+    // CSV Import
     function openImportModal() {
       document.getElementById("importModal").classList.remove("hidden");
     }
@@ -2195,11 +1843,7 @@
     }
 
     function downloadSampleCSV() {
-      const sample = "﻿單號名稱,條碼,品名機型,數量
-單號A-01,4710001234567,嵌入式洗碗機,2
-單號A-01,4710009876543,倒T型排油煙機,1
-單號B-02,4710005556667,不鏽鋼水槽,3
-";
+      const sample = "\uFEFF單號名稱,條碼,品名機型,數量\n單號A-01,4710001234567,嵌入式洗碗機,2\n單號A-01,4710009876543,倒T型排油煙機,1\n單號B-02,4710005556667,不鏽鋼水槽,3\n";
       const blob = new Blob([sample], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -2210,13 +1854,13 @@
     }
 
     function processImportText() {
-      const comp = getCurrentCompanyData();
       const raw = document.getElementById("importTextarea").value.trim();
       if (!raw) {
         alert("請先貼上清單內容或選擇 CSV 檔案。");
         return;
       }
 
+      const comp = getCompanyData();
       const lines = raw.split(/
 ?
 /).map(l => l.trim()).filter(Boolean);
@@ -2258,20 +1902,8 @@
           if (!barcode) return;
           const qty = Math.max(1, parseInt(qtyStr, 10) || 1);
 
-          if (state.mode === "stock") {
-            const st = ensureCompanyStockItem(barcode, itemName || barcode, state.company);
-            st.qty = Math.max(0, Number(st.qty || 0)) + qty;
-          } else if (state.mode === "inbound") {
-            const existingInb = comp.inbound.items.find(i => i.barcode === barcode);
-            if (existingInb) {
-              existingInb.scanned += qty;
-              if (itemName) existingInb.name = itemName;
-            } else {
-              comp.inbound.items.push({ barcode: barcode, name: itemName || barcode, scanned: qty });
-            }
-            addStockQty(barcode, qty, itemName || barcode, state.company);
-          } else {
-            let order = comp.orders[comp.currentOrderId];
+          if (state.mode === "outbound") {
+            let order = getActiveDataset();
             if (!order) {
               const newId = "ORD_" + Date.now();
               comp.orders[newId] = { id: newId, name: formatDefaultOrderName(), items: [], history: [] };
@@ -2285,6 +1917,8 @@
             } else {
               order.items.push({ barcode: barcode, name: itemName || barcode, target: qty, scanned: 0 });
             }
+          } else {
+            recordInboundEntry(barcode, itemName || ("未命名機型 (" + barcode + ")"), qty);
           }
           importedCount++;
         }
@@ -2294,32 +1928,27 @@
       renderAll();
       document.getElementById("importTextarea").value = "";
       closeImportModal();
-      alert("成功匯入 " + importedCount + " 筆品項資料！");
+      alert("成功匯入 " + importedCount + " 筆品項資料至「" + getCompanyLabel() + "」！");
     }
 
-    function copyLineReport(allOrders) {
-      const comp = getCurrentCompanyData();
-      const compName = getCompanyName(state.company);
+    // LINE Report & CSV Export
+    function copyLineReport(allCompanyOrders) {
       const now = new Date().toLocaleString("zh-TW", { hour12: false });
+      const compLabel = getCompanyLabel();
+      const comp = getCompanyData();
       let text = "";
 
-      if (allOrders && state.mode === "outbound") {
+      if (allCompanyOrders) {
         const orderList = Object.values(comp.orders || {});
-        if (orderList.length === 0) return alert("目前沒有出貨單資料。");
-        text = "📦【" + compName + " 出貨核對總表】(" + now + ")
-系統版本：" + APP_VERSION + "
-====================
-";
+        if (orderList.length === 0) return alert(compLabel + "目前沒有出貨單資料。");
+        text = "📦【" + compLabel + " · 出貨核對總表】(" + now + ")\n系統版本：" + APP_VERSION + "\n====================\n";
         orderList.forEach(o => {
-          const t = (o.items || []).reduce((s, i) => s + i.target, 0);
-          const d = (o.items || []).reduce((s, i) => s + i.scanned, 0);
-          text += "
-📋 單號：" + o.name + " (" + d + "/" + t + ")
-";
-          (o.items || []).forEach(i => {
+          const t = o.items.reduce((s, i) => s + i.target, 0);
+          const d = o.items.reduce((s, i) => s + i.scanned, 0);
+          text += "\n📋 單號：" + o.name + " (" + d + "/" + t + ")\n";
+          o.items.forEach(i => {
             const mark = i.scanned >= i.target ? "✅" : "⏳";
-            text += "  " + mark + " " + i.name + " [" + i.barcode + "]：" + i.scanned + "/" + i.target + "
-";
+            text += "  " + mark + " " + i.name + " [" + i.barcode + "]：" + i.scanned + "/" + i.target + "\n";
           });
         });
       } else {
@@ -2328,34 +1957,22 @@
         if (state.mode === "outbound") {
           const t = dataset.items.reduce((s, i) => s + i.target, 0);
           const d = dataset.items.reduce((s, i) => s + i.scanned, 0);
-          text = "📦【" + compName + " 出貨單：" + dataset.name + "】(" + now + ")
-進度：" + d + "/" + t + " 件
---------------------
-";
+          text = "📦【" + compLabel + " · 出貨單：" + dataset.name + "】(" + now + ")\n進度：" + d + "/" + t + " 件\n--------------------\n";
           dataset.items.forEach(i => {
             const mark = i.scanned >= i.target ? "✅" : "⏳";
-            text += mark + " " + i.name + " (" + i.barcode + ")：" + i.scanned + "/" + i.target + "
-";
+            text += mark + " " + i.name + " (" + i.barcode + ")：" + i.scanned + "/" + i.target + "\n";
           });
         } else if (state.mode === "inbound") {
-          const t = dataset.items.reduce((s, i) => s + Number(i.scanned || 0), 0);
-          text = "📥【" + compName + " 進貨登記】(" + now + ")
-進貨累計：" + t + " 件
---------------------
-";
+          const totalQty = dataset.items.reduce((s, i) => s + Number(i.qty || 0), 0);
+          text = "📥【" + compLabel + " · 進貨登記明細】(" + now + ")\n累計進貨：" + totalQty + " 件\n--------------------\n";
           dataset.items.forEach(i => {
-            text += "• " + i.name + " (" + i.barcode + ")：進貨 " + i.scanned + " 件｜現存 " + getStockOnHandQty(i.barcode, state.company) + " 件
-";
+            text += "• " + i.name + " (" + i.barcode + ")：+" + i.qty + " 件\n";
           });
         } else {
-          const t = dataset.items.reduce((s, i) => s + Number(i.qty || 0), 0);
-          text = "📦【" + compName + " 庫存總覽】(" + now + ")
-現存總量：" + t + " 件
---------------------
-";
+          const totalQty = dataset.items.reduce((s, i) => s + Number(i.qty || 0), 0);
+          text = "📦【" + compLabel + " · 庫存總覽】(" + now + ")\n現存總量：" + totalQty + " 件\n--------------------\n";
           dataset.items.forEach(i => {
-            text += "• " + i.name + " (" + i.barcode + ")：現存 " + i.qty + " 件
-";
+            text += "• " + i.name + " (" + i.barcode + ")：" + i.qty + " 件\n";
           });
         }
       }
@@ -2367,48 +1984,52 @@
       });
     }
 
-    function exportCSV(allOrders) {
-      const comp = getCurrentCompanyData();
-      const compName = getCompanyName(state.company);
-      let rows = [["公司", "單號/類別", "條碼", "品名機型", "數量", "備註"]];
+    function exportCSV(allCompanyOrders) {
+      const compLabel = getCompanyLabel();
+      const comp = getCompanyData();
+      let rows = [];
 
-      if (allOrders && state.mode === "outbound") {
+      if (allCompanyOrders) {
         const orderList = Object.values(comp.orders || {});
-        if (orderList.length === 0) return alert("目前沒有資料可匯出。");
+        if (orderList.length === 0) return alert(compLabel + "目前沒有出貨單資料可匯出。");
+        rows.push(["公司別", "單號名稱", "條碼", "品名機型", "已掃數量", "應核對數量", "狀態"]);
         orderList.forEach(o => {
-          (o.items || []).forEach(i => {
-            rows.push([compName, o.name, i.barcode, i.name, i.scanned + "/" + i.target, i.scanned >= i.target ? "已完成" : "未完成"]);
+          o.items.forEach(i => {
+            rows.push([compLabel, o.name, i.barcode, i.name, i.scanned, i.target, i.scanned >= i.target ? "已完成" : "未完成"]);
           });
         });
       } else {
         const dataset = getActiveDataset();
         if (!dataset || !dataset.items || dataset.items.length === 0) return alert("目前沒有資料可匯出。");
         if (state.mode === "outbound") {
+          rows.push(["公司別", "單號名稱", "條碼", "品名機型", "已掃數量", "應核對數量", "狀態"]);
           dataset.items.forEach(i => {
-            rows.push([compName, dataset.name, i.barcode, i.name, i.scanned + "/" + i.target, i.scanned >= i.target ? "已完成" : "未完成"]);
+            rows.push([compLabel, dataset.name, i.barcode, i.name, i.scanned, i.target, i.scanned >= i.target ? "已完成" : "未完成"]);
           });
         } else if (state.mode === "inbound") {
+          rows.push(["公司別", "類別", "條碼", "品名機型", "進貨件數"]);
           dataset.items.forEach(i => {
-            rows.push([compName, "進貨登記", i.barcode, i.name, i.scanned, "現存 " + getStockOnHandQty(i.barcode, state.company)]);
+            rows.push([compLabel, "進貨登記", i.barcode, i.name, i.qty]);
           });
         } else {
+          rows.push(["公司別", "類別", "條碼", "品名機型", "現存庫存件數"]);
           dataset.items.forEach(i => {
-            rows.push([compName, "庫存總覽", i.barcode, i.name, i.qty, "現存庫存"]);
+            rows.push([compLabel, "庫存總覽", i.barcode, i.name, i.qty]);
           });
         }
       }
 
-      const csvContent = "﻿" + rows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(",")).join("
-");
+      const csvContent = "\uFEFF" + rows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(",")).join("\n");
       const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "倉庫報表_" + compName + "_" + APP_VERSION + "_" + new Date().toISOString().slice(0, 10) + ".csv";
+      a.download = compLabel + "_倉庫報表_" + APP_VERSION + "_" + new Date().toISOString().slice(0, 10) + ".csv";
       a.click();
       URL.revokeObjectURL(url);
     }
 
+    // Backup & Restore
     function openBackupModal() {
       document.getElementById("backupModal").classList.remove("hidden");
     }
@@ -2423,7 +2044,7 @@
         version: APP_VERSION,
         exportedAt: new Date().toISOString(),
         data: {
-          company: state.company,
+          activeCompany: state.activeCompany,
           companies: state.companies
         }
       };
@@ -2431,7 +2052,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "倉庫系統備份_" + APP_VERSION + "_" + new Date().toISOString().slice(0, 10) + ".json";
+      a.download = "倉庫系統雙公司備份_" + APP_VERSION + "_" + new Date().toISOString().slice(0, 10) + ".json";
       a.click();
       URL.revokeObjectURL(url);
     }
@@ -2451,49 +2072,57 @@
           const backupData = parsed.data || parsed;
 
           if (backupData.companies) {
-            ["A", "B"].forEach(cid => {
-              const incoming = backupData.companies[cid];
-              if (!incoming) return;
-              if (mode === "replace") {
-                state.companies[cid] = {
-                  currentOrderId: incoming.currentOrderId || "",
-                  orders: incoming.orders || {},
-                  inbound: {
-                    items: (incoming.inbound && incoming.inbound.items) || [],
-                    history: (incoming.inbound && incoming.inbound.history) || []
-                  },
-                  stock: {
-                    items: (incoming.stock && incoming.stock.items) || [],
-                    history: (incoming.stock && incoming.stock.history) || []
-                  }
-                };
-              } else {
-                Object.entries(incoming.orders || {}).forEach(([id, ord]) => {
-                  state.companies[cid].orders[id] = ord;
-                });
-                ((incoming.stock && incoming.stock.items) || []).forEach(it => {
-                  addStockQty(it.barcode, Number(it.qty || 0), it.name, cid);
-                });
-                ((incoming.inbound && incoming.inbound.items) || []).forEach(it => {
-                  const exist = state.companies[cid].inbound.items.find(x => x.barcode === it.barcode);
-                  if (exist) {
-                    exist.scanned = Number(exist.scanned || 0) + Number(it.scanned || 0);
-                  } else {
-                    state.companies[cid].inbound.items.push(it);
-                  }
-                });
-              }
-            });
-          } else if (backupData.orders || backupData.inbound) {
             if (mode === "replace") {
-              state.companies.A.orders = backupData.orders || {};
-              state.companies.A.inbound = backupData.inbound || { items: [], history: [] };
-              state.companies.A.stock.items = ((backupData.inbound && backupData.inbound.items) || []).map(x => ({
-                barcode: x.barcode,
-                name: x.name,
-                qty: Math.max(0, Number(x.scanned || x.target || 0))
-              }));
-              state.companies.A.currentOrderId = backupData.currentOrderId || Object.keys(state.companies.A.orders)[0] || "";
+              state.companies.A = normalizeCompanyData(backupData.companies.A);
+              state.companies.B = normalizeCompanyData(backupData.companies.B);
+              state.activeCompany = backupData.activeCompany === "B" ? "B" : "A";
+            } else {
+              ["A", "B"].forEach(k => {
+                const srcComp = normalizeCompanyData(backupData.companies[k]);
+                const dstComp = getCompanyData(k);
+                Object.entries(srcComp.orders).forEach(([id, ord]) => {
+                  dstComp.orders[id] = ord;
+                });
+                srcComp.inboundLog.items.forEach(item => {
+                  const exist = dstComp.inboundLog.items.find(i => i.barcode === item.barcode);
+                  if (exist) {
+                    exist.qty += item.qty;
+                  } else {
+                    dstComp.inboundLog.items.push(item);
+                  }
+                });
+                srcComp.inventory.items.forEach(item => {
+                  const exist = dstComp.inventory.items.find(i => i.barcode === item.barcode);
+                  if (exist) {
+                    exist.qty += item.qty;
+                  } else {
+                    dstComp.inventory.items.push(item);
+                  }
+                });
+                if (!dstComp.currentOrderId) {
+                  dstComp.currentOrderId = Object.keys(dstComp.orders)[0] || "";
+                }
+              });
+            }
+          } else if (backupData.orders || backupData.inbound) {
+            // Backward compatibility with v1 backup files
+            const migrated = normalizeCompanyData(backupData);
+            if (mode === "replace") {
+              state.companies.A = migrated;
+              state.activeCompany = "A";
+            } else {
+              const dstComp = getCompanyData("A");
+              Object.entries(migrated.orders).forEach(([id, ord]) => {
+                dstComp.orders[id] = ord;
+              });
+              migrated.inventory.items.forEach(item => {
+                const exist = dstComp.inventory.items.find(i => i.barcode === item.barcode);
+                if (exist) {
+                  exist.qty += item.qty;
+                } else {
+                  dstComp.inventory.items.push(item);
+                }
+              });
             }
           } else {
             throw new Error("格式不符");
